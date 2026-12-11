@@ -8,16 +8,17 @@ from .measure import save_npz
 
 
 @torch.inference_mode()
-def umap_layout(arch):
+def umap_layout(arch, kind="writes"):
+    if kind not in ("writes", "reads"):
+        raise ValueError("Choose a writes or reads layout")
     try:
         from umap import UMAP
     except ImportError as exc:
-        raise ValueError(
-            "Install the analysis extra to build the UMAP write layout"
-        ) from exc
+        raise ValueError("Install the analysis extra to build a UMAP layout") from exc
     layout = []
     for layer_id, layer in enumerate(arch.layers):
-        x = torch.nn.functional.normalize(layer.writes.T.float(), dim=1)
+        rows = layer.writes.T if kind == "writes" else layer.read_features()
+        x = torch.nn.functional.normalize(rows.float(), dim=1)
         x -= x.mean(dim=0)
         # Project onto the leading principal axes via the smaller of the two Gram matrices.
         if x.shape[0] < x.shape[1]:
@@ -39,7 +40,7 @@ def umap_layout(arch):
             )
             xy = mapper.fit_transform(features)
         layout.append(grid_cells(xy))
-        print(f"Computed write layout for layer {layer_id}", flush=True)
+        print(f"Computed {kind} layout for layer {layer_id}", flush=True)
     return np.concatenate(layout)
 
 
@@ -113,10 +114,11 @@ def connection_index(arch, limit=24, max_elements=32 * 1024**2):
 def build_geometry(engine, out, kind):
     if kind in ("both", "connections"):
         save_npz(out / "connections.npz", **connection_index(engine.arch), k=24)
-    if kind in ("both", "writes"):
+    if kind in ("both", "writes", "reads"):
+        layout_kind = "writes" if kind == "both" else kind
         save_npz(
-            out / "layout_writes.npz",
-            cell=umap_layout(engine.arch),
+            out / f"layout_{layout_kind}.npz",
+            cell=umap_layout(engine.arch, layout_kind),
             pca=50,
             neighbors=30,
             min_dist=0.05,

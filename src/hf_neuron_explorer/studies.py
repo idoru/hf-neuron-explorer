@@ -34,9 +34,10 @@ def survey_app(
     geometry_dir=None,
     *,
     variants=(),
+    surveys=(),
 ):
     settings = (atlas_path, corpus_dir, port, depth_dir, transport_dir, geometry_dir)
-    if not variants and not depth_dir:
+    if not variants and not depth_dir and not surveys:
         return create_app(primary, extra_runs, *settings)
     files = {"/": Path(primary)}
     for name, path in variants:
@@ -49,16 +50,20 @@ def survey_app(
     if not main:
         raise ValueError(f"Missing settings in {primary}")
     depth_path = "/studies/matched-depth"
+    cohorts = {}
     if depth_dir:
-        preferred = Path(depth_dir) / f"L{main['layer']:02}.db"
-        sample = (
-            preferred
-            if preferred.is_file()
-            else next(iter(sorted(Path(depth_dir).glob("L*.db"))), preferred)
-        )
-        if depth_path in files:
-            raise ValueError("matched-depth is reserved for the depth survey")
-        files[depth_path] = sample
+        surveys = [("matched-depth", depth_dir), *surveys]
+    for name, directory in surveys:
+        url = f"/studies/{name}"
+        if url in files:
+            raise ValueError(f"Duplicate study name {name}")
+        cohorts[url] = Path(directory)
+        files[url] = cohorts[url] / f"L{main['layer']:02}.db"
+
+    def file_for(url):
+        if url in cohorts and not files[url].is_file():
+            files[url] = next(iter(sorted(cohorts[url].glob("L*.db"))), files[url])
+        return files[url]
 
     @lru_cache(maxsize=1)
     def engine():
@@ -73,7 +78,7 @@ def survey_app(
             layers[db.config["layer"]] = file
 
     def describe(url):
-        file = files[url]
+        file = file_for(url)
         info = {
             "path": url,
             "name": "Primary study"
@@ -127,15 +132,21 @@ def survey_app(
                     companions = [
                         file
                         for layer, file in layers.items()
-                        if url != depth_path and layer != info["layer"]
+                        if url not in cohorts and layer != info["layer"]
                     ]
                     application = create_app(
-                        files[url],
+                        file_for(url),
                         companions,
-                        *settings,
+                        atlas_path,
+                        corpus_dir,
+                        port,
+                        cohorts.get(url, depth_dir),
+                        transport_dir,
+                        geometry_dir,
                         runtime=runtime,
                         studies=catalogue,
                         study_path=url,
+                        depth_study_path=url if url in cohorts else depth_path,
                         state_parent=Path(primary).parent,
                     )
                 return application, None

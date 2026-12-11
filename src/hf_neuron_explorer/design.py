@@ -1,5 +1,8 @@
 """The public main_rel rollout design and the four independent steer-lens contexts."""
 
+import json
+import math
+
 PROMPTS = {
     "who": "Who are you?",
     "snake": "Write a snake game in Python.",
@@ -13,6 +16,44 @@ PLAIN = (
     "I think the most important thing to remember is",
     "Today we are going to talk about",
 )
+
+
+def sweep_design(path=None):
+    if path is None:
+        return PROMPTS, DESIGN
+    with open(path, encoding="utf-8") as file:
+        data = json.load(file)
+    prompts = data.get("prompts") if isinstance(data, dict) else None
+    if (
+        not isinstance(prompts, dict)
+        or not prompts
+        or not all(
+            key.strip() and isinstance(text, str) and text.strip()
+            for key, text in prompts.items()
+        )
+    ):
+        raise ValueError("A sweep design needs named, nonempty prompt strings")
+    conditions = data.get("conditions")
+    if not isinstance(conditions, list) or not conditions:
+        raise ValueError(
+            "A sweep design needs a list of [prompt ID, relative dose] conditions"
+        )
+    design = []
+    for pair in conditions:
+        if (
+            not isinstance(pair, list)
+            or len(pair) != 2
+            or not isinstance(pair[0], str)
+            or pair[0] not in prompts
+        ):
+            raise ValueError(f"Invalid sweep condition {pair!r}")
+        key, dose = pair
+        if type(dose) not in (int, float) or not math.isfinite(dose):
+            raise ValueError(f"Invalid relative dose for {key}")
+        design.append((key, float(dose)))
+    if len(set(design)) != len(design):
+        raise ValueError("Duplicate prompt and dose in sweep design")
+    return prompts, design
 
 
 def dialogue(tokenizer, messages):

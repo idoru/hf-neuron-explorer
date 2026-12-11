@@ -20,7 +20,7 @@ export function depthPanel(get, el, api, primary) {
       table.createTHead().append(heading);
       const list = table.createTBody();
       const survey = primary.studies?.find(
-        (s) => s.path === "/studies/matched-depth",
+        (s) => s.path === primary.depth_study_path,
       );
       for (const row of rows) {
         const tr = el("tr"),

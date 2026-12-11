@@ -85,6 +85,17 @@ class Layer:
         scale = rms_gain(norm).to(norm.weight)
         return gate.weight.detach(), up.weight.detach(), scale
 
+    def plain_read_weights(self):
+        reader = _first(self.block, ("mlp.c_fc", "mlp.dense_h_to_4h", "fc1"))
+        return reader.weight.T if isinstance(reader, Conv1D) else reader.weight
+
+    def read_features(self):
+        """One row per neuron in the input coordinates of its MLP."""
+        if hasattr(getattr(self.block, "mlp", None), "gate_proj"):
+            gate, up = self.gate_projections
+            return torch.cat((gate.weight.detach(), up.weight.detach()), dim=1)
+        return self.plain_read_weights().detach()
+
     def read_alignment(self, writes, neuron=None):
         """Signed read score for one writer or one reader against all writers."""
         mlp = getattr(self.block, "mlp", None)
@@ -97,8 +108,7 @@ class Layer:
                 return (gate @ weighted).float() * (up @ weighted).float()
             pair = torch.stack([gate[neuron], up[neuron]]) @ weighted
             return pair[0].float() * pair[1].float()
-        reader = _first(self.block, ("mlp.c_fc", "mlp.dense_h_to_4h", "fc1"))
-        rows = reader.weight.T if isinstance(reader, Conv1D) else reader.weight
+        rows = self.plain_read_weights()
         writes = writes.to(rows.device)
         if getattr(self.block, "do_layer_norm_before", True):
             norm = _first(

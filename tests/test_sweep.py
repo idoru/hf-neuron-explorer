@@ -1,7 +1,9 @@
+import json
 import math
 
 import pytest
 
+from hf_neuron_explorer.design import sweep_design
 from hf_neuron_explorer.rank import rank
 from hf_neuron_explorer.store import Store
 from hf_neuron_explorer.sweep import neurons
@@ -58,5 +60,33 @@ def test_ranking_resume_and_rollout_trace(tmp_path):
 def test_neuron_selection():
     assert neurons("all", 7) == list(range(7))
     assert neurons("2-4,1,4", 7) == [1, 2, 3, 4]
+    assert neurons("random:4", 7) == [1, 2, 4, 6]
+    assert neurons("random:4", 7, 1) == [0, 1, 2, 3]
     with pytest.raises(ValueError):
         neurons("7", 7)
+    with pytest.raises(ValueError):
+        neurons("random:8", 7)
+
+
+def test_custom_design_persists_signed_doses_without_duplicate_jobs(tmp_path):
+    file = tmp_path / "design.json"
+    data = {
+        "prompts": {"identity": "Who are you?"},
+        "conditions": [["identity", dose] for dose in (-0.8, -0.5, 0.5, 0.8)],
+    }
+    file.write_text(json.dumps(data))
+    texts, conditions = sweep_design(file)
+    assert texts == data["prompts"] and conditions == [
+        tuple(pair) for pair in data["conditions"]
+    ]
+    for condition in (
+        ["missing", 0.5],
+        ["identity", float("inf")],
+        ["identity", True],
+        ["identity", 0.8],
+    ):
+        file.write_text(
+            json.dumps(data | {"conditions": [*data["conditions"], condition]})
+        )
+        with pytest.raises(ValueError):
+            sweep_design(file)

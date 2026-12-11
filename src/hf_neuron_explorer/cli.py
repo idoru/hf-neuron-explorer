@@ -21,7 +21,7 @@ def main():
     sweep.add_argument(
         "--neurons",
         default="all",
-        help="all or comma-separated IDs and inclusive ranges",
+        help="all, random:N (reference seeded subset), or comma-separated IDs and inclusive ranges",
     )
     sweep.add_argument("--controls", type=positive, default=256)
     sweep.add_argument(
@@ -31,6 +31,11 @@ def main():
         help="Match the reference experiment's seeded Gaussian directions",
     )
     sweep.add_argument("--seed", type=int, default=0)
+    sweep.add_argument(
+        "--design",
+        type=Path,
+        help="JSON prompt strings and fixed [prompt ID, relative dose] conditions; defaults to main_rel",
+    )
     sweep.add_argument("--max-tokens", type=positive, default=256)
     sweep.add_argument("--top-k", type=positive, default=5)
     sweep.add_argument("--batch-size", type=positive, default=64)
@@ -82,6 +87,13 @@ def main():
         help="Alternative experiment under /studies/NAME/; reports progress until ranked (repeatable)",
     )
     ui.add_argument(
+        "--survey",
+        action="append",
+        default=[],
+        metavar="NAME=DIR",
+        help="Named multi-layer study of L*.db files under /studies/NAME/ (repeatable)",
+    )
+    ui.add_argument(
         "--geometry-dir",
         type=Path,
         help="Checkpoint-matched connection or write-layout cache to use alongside a lens atlas",
@@ -108,6 +120,7 @@ def main():
                 args.transport_dir,
                 args.geometry_dir,
                 variants=[study_arg(v) for v in args.study],
+                surveys=[study_arg(v) for v in args.survey],
             ),
             host="127.0.0.1",
             port=args.port,

@@ -18,17 +18,7 @@ def rank(store):
         raise ValueError(
             f"Incomplete experiment ({count}/{expected} rollouts). Resume the sweep before ranking."
         )
-    base = set()
-    for row in store.db.execute("select text from rollouts where kind='baseline'"):
-        base.update(word_set(row[0]))
-    counts = defaultdict(Counter)
-    for kind, neuron, dose, text in store.db.execute(
-        "select kind,neuron,dose,text from rollouts where kind!='baseline'"
-    ):
-        cnt = counts[kind, neuron]
-        if abs(dose) <= 1.6:
-            cnt.update(word_set(text) - base)
-    scores = cluster_scores(counts)
+    scores = cluster_scores(word_counts(store))
     with store.db:
         for s in scores:
             store.db.execute(
@@ -38,12 +28,25 @@ def rank(store):
     return scores
 
 
-def cluster_scores(counts):
+def word_counts(store, max_rel=1.6):
+    base = set()
+    for row in store.db.execute("select text from rollouts where kind='baseline'"):
+        base.update(word_set(row[0]))
+    counts = defaultdict(Counter)
+    for kind, neuron, dose, text in store.db.execute(
+        "select kind,neuron,dose,text from rollouts where kind!='baseline'"
+    ):
+        cnt = counts[kind, neuron]
+        if abs(dose) <= max_rel:
+            cnt.update(word_set(text) - base)
+    return counts
+
+
+def ranked_words(counts):
     total = Counter()
     for cnt in counts.values():
         total.update(cnt)
     means = {w: n / len(counts) for w, n in total.items()}
-    scores = []
     for (kind, n), cnt in counts.items():
         words = sorted(
             (
@@ -52,14 +55,20 @@ def cluster_scores(counts):
                 if v >= 2
             ),
             reverse=True,
-        )[:12]
+        )
+        yield kind, n, words
+
+
+def cluster_scores(counts):
+    scores = []
+    for kind, n, words in ranked_words(counts):
         mass = round(sum(max(0, z) for z, _, _ in words[:5]), 3)
         scores.append(
             {
                 "kind": kind,
                 "neuron": n,
                 "mass": mass,
-                "words": [[w, v, round(z, 2)] for z, w, v in words],
+                "words": [[w, v, round(z, 2)] for z, w, v in words[:12]],
             }
         )
     null = sorted(s["mass"] for s in scores if s["kind"] == "random")

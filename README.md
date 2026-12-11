@@ -75,7 +75,9 @@ uv run hfne rank runs/qwen35-full.db
 
 Repeat a command to resume. A transaction commits each finished batch. You can reduce `--batch-size` after an out-of-memory error. The run file records the prompt IDs, design, exact doses, calibration, selected neurons, kernel profile and software versions. Mismatched experiment settings require a different filename. Ranking runs automatically once every condition is present.
 
-For another checkpoint, choose its layer and omit `--median` to measure the outgoing residual norm over the four unsteered sweep prompts. For corpus calibration, supply `--corpus texts.txt` with one model-length context per nonempty line. The runner takes the median across real tokens. For a known calibration statistic, use `--median`. A model with a chat template gets the tokenizer's generation prompt with thinking disabled. A base model receives each prompt as plain text.
+Pass `--design examples/identity-doses.json` to measure “Who are you?” at −0.8, −0.5, +0.5 and +0.8. Each design names its prompts and lists the exact prompt/dose pairs. Every neuron and every control gets the same conditions, and each prompt gets one unsteered baseline. A custom file can be used with either `hfne sweep` or `hfne-depth`. [Example design](examples/identity-doses.json)
+
+For another checkpoint, omit `--median` for a calibration on the four unsteered sweep prompts. For Lyra's corpus statistic, pass `--corpus texts.txt` with one context per line, or a `.jsonl` containing one array of token IDs per line. The runner excludes the first token of each context and takes the interpolated 50th percentile of outgoing residual norms. Existing corpus-calibrated databases resume with their original convention. For a published statistic, use `--median`. `--neurons random:384` selects the same seeded subset as Lyra. A model with a chat template gets the tokenizer's generation prompt with thinking disabled. A base model receives each prompt as plain text.
 
 ## Intervention and scores
 
@@ -112,7 +114,7 @@ uv run --extra analysis hfne-atlas runs/verification/gne.db \
 uv run hfne serve runs/verification/gne.db --geometry-dir runs/qwen25-geometry
 ```
 
-Use `--geometry connections` or `--geometry writes` to build a single component. `--geometry-dir` also works alongside `--atlas`, so optional lens indexes and measured geometry can come from separate directories for the same checkpoint.
+Use `--geometry connections` or `--geometry writes` to build a single component. Run the builder again with `--geometry reads` and the same output directory to add **Position → Similar reads** to the map. This arranges a layer by the weights a neuron uses to read its input. A gated MLP uses the concatenated gate and up rows, and a plain MLP uses its input projection row. Switching positions preserves the selected neuron, its colors and its edges. `--geometry-dir` also works alongside `--atlas`, so optional lens indexes and measured geometry can come from separate directories for the same checkpoint.
 
 To reproduce the complete Qwen3.5 cross-check, build `--geometry connections` from the persona database and run `uv run python scripts/compare_connections.py runs/verification/native-qwen35-geometry/connections.npz runs/atlas/qwen35-4b/connections.npz`. The comparison counts endpoint and sign agreement for every eligible neuron and measures strength differences on shared edges.
 
@@ -143,6 +145,9 @@ uv run hfne-depth --model runs/checkpoints/Qwen3.5-4B \
   --layers 0-31 --neurons 8 --controls 8 --batch-size 164 --out-dir runs/depth
 uv run hfne-report depth runs/depth/L*.db --out runs/depth-report.json
 uv run hfne-report shift runs/verification/lyra.db --out runs/word-shift.json
+uv run hfne-report peek runs/verification/lyra.db --kind neuron --neuron 2742
+uv run hfne-report peek runs/verification/lyra.db --curves
+uv run hfne-report peek runs/verification/lyra.db --words --top 5
 uv run hfne-report merge runs/shard-1.db runs/shard-2.db --out runs/joined.db
 uv run --extra analysis hfne-embed runs/verification/lyra.db
 uv run hfne-corpus runs/verification/lyra.db runs/atlas/qwen35-4b/finefineweb
@@ -150,7 +155,25 @@ uv run hfne-corpus runs/verification/lyra.db runs/atlas/qwen35-4b/finefineweb
 
 The depth report reranks equally sized pools and reports the share above the controls' 95th percentile, along with per-dose distinct four-grams, length caps and log probabilities. Word shift includes common baseline words and uses leave-one-out means for controls. Shard merging checks the experiment settings and every overlapping rollout before publishing the merged database. The corpus builder resumes at completed domain boundaries. The UI discovers finished layer databases in `--depth-dir` and offers to load the new layers.
 
+For the four-layer example in Lyra's README, pack its shuffled FineWeb-Edu and UltraChat input windows, then select its seeded 384 neurons and 64 controls per layer. The corpus medians for all requested layers are measured in one forward pass per context. The sampler writes the chosen dataset revisions and a SHA-256 digest next to the packed inputs. Supply `--web-revision` and `--chat-revision` to replay those snapshots.
+
+```bash
+uv run --no-sync --with datasets==5.1.0 python scripts/depth_inputs.py \
+  --model runs/checkpoints/Qwen3.5-4B --out runs/calibration.jsonl
+uv run hfne-depth --model runs/checkpoints/Qwen3.5-4B --layers 4,9,13,17 \
+  --selection lyra --neurons 384 --controls 64 --corpus runs/calibration.jsonl \
+  --batch-size 256 --out-dir runs/reference-depth
+uv run hfne serve runs/verification/lyra.db --depth-dir runs/verification/depth \
+  --survey reference-depth=runs/reference-depth
+```
+
+A named survey keeps its own layer table, rollouts and random controls at `/studies/reference-depth/`. The 32-layer Spark sample uses independent neuron IDs at each layer and the sweep-prompt calibration. These choices are recorded in the saved databases.
+
 Use `uv run python scripts/check_study.py --embeddings runs/depth/L*.db` to check every saved condition, output trace and UMAP row ID. `--corpus PATH` checks the completed corpus against its pinned samples. `scripts/compare_caps.py SHORT.db LONG.db` measures Spearman correlation, top-neuron overlap and exact short-run token prefixes for two otherwise matched sweeps.
+
+`hfne-report peek` reads a sweep without loading the model. For each prompt, it prints the baseline, the first changed token position (zero-based), the stopping reason, distinct four-gram fraction and mean chosen-token log probability. Its dose curves group these measurements by neuron or random control. Its word view ranks the strongest individual enriched word for each unit using the complete experiment.
+
+For a throughput comparison on your own checkpoint, run `uv run python scripts/bench.py runs/verification/lyra.db --requests 256 --batch-size 64 --tokens 256`. The six conditions time plain generation, per-request residual pushes, prefill captures, top-five log probabilities, and the combined fixed-length and natural-stopping paths. Each line reports measured tokens, elapsed time, requests/s and captured bytes. Timing excludes checkpoint loading and warm-up.
 
 Build local measurement artifacts directly from a saved sweep's checkpoint and prompt IDs.
 

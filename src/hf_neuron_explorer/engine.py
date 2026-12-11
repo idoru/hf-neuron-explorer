@@ -1,8 +1,9 @@
 import inspect
 import math
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from functools import cached_property
 
+import numpy as np
 import torch
 from transformers import (
     AutoConfig,
@@ -24,7 +25,10 @@ def normalized_push(direction, dose, median_residual_norm):
     if not math.isfinite(median_residual_norm) or median_residual_norm <= 0:
         raise ValueError("Residual median must be finite and positive")
     scales = torch.as_tensor(dose, device=direction.device, dtype=torch.float32)
-    return direction * (scales.unsqueeze(-1) * median_residual_norm / norm)
+    offset = direction * (scales.unsqueeze(-1) * median_residual_norm / norm)
+    if not torch.isfinite(offset).all():
+        raise ValueError("Relative dose produced a nonfinite residual push")
+    return offset
 
 
 @contextmanager
@@ -178,6 +182,34 @@ class Engine:
             raise ValueError("Calibration corpus contains no tokens")
         return torch.cat(norms).median().item()
 
+    @torch.inference_mode()
+    def corpus_medians(self, layers, sequences):
+        """Reference corpus P50 of noninitial post-block norms, measured in one pass."""
+        values = {layer: [] for layer in layers}
+        with ExitStack() as stack:
+            for layer, collected in values.items():
+
+                def observe(_module, _inputs, output, collected=collected):
+                    h = output[0] if isinstance(output, tuple) else output
+                    collected.append(
+                        h[:, 1:].float().norm(dim=-1).flatten().cpu().numpy()
+                    )
+
+                stack.callback(
+                    self.arch.layer(layer).block.register_forward_hook(observe).remove
+                )
+            for ids in sequences:
+                if len(ids) > 1:
+                    self._forward(self.batch([ids]))
+        if not all(values.values()):
+            raise ValueError(
+                "Corpus calibration requires at least one noninitial token"
+            )
+        return {
+            layer: float(np.quantile(np.concatenate(chunks), 0.5))
+            for layer, chunks in values.items()
+        }
+
     @cached_property
     def contexts(self):
         return lens_inputs(self.tokenizer)
@@ -227,6 +259,7 @@ class Engine:
         *,
         on_tokens=None,
         cancel=None,
+        ignore_eos=False,
     ):
         batch = self.batch(prompts)
         # Only retain the k most likely tokens per step. generate(output_scores=True)
@@ -243,7 +276,7 @@ class Engine:
             do_sample=False,
             num_beams=1,
             max_new_tokens=max_tokens,
-            eos_token_id=self.eos,
+            eos_token_id=[] if ignore_eos else self.eos,
             pad_token_id=self.pad,
             use_cache=True,
         )
@@ -267,12 +300,27 @@ class Engine:
             options["stopping_criteria"] = [lambda *args, **kwargs: cancel.is_set()]
         with inject(self.arch.layer(layer), pushes):
             full = self.model.generate(
-                **batch, generation_config=config, logits_processor=[capture], **options
+                **batch,
+                generation_config=config,
+                logits_processor=[capture] if top_k else None,
+                **options,
             )
         generated = full[:, batch["input_ids"].size(1) :].tolist()
-        ids = torch.stack(alternatives, 1).tolist()
-        lps = torch.stack(probabilities, 1).tolist()
-        stops = set(self.eos if isinstance(self.eos, list) else [self.eos])
+        ids = (
+            torch.stack(alternatives, 1).tolist()
+            if alternatives
+            else [[] for _ in generated]
+        )
+        lps = (
+            torch.stack(probabilities, 1).tolist()
+            if probabilities
+            else [[] for _ in generated]
+        )
+        stops = set(
+            config.eos_token_id
+            if isinstance(config.eos_token_id, list)
+            else [config.eos_token_id]
+        )
         rows = []
         for seq, choices, scores in zip(generated, ids, lps, strict=True):
             stop = next((i for i, token in enumerate(seq) if token in stops), None)

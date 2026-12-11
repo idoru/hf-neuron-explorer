@@ -22,6 +22,8 @@ const zh = {
   "Local PCA / UMAP": "本地 PCA / UMAP",
   "Nearby points tend to write in similar directions.":
     "相邻神经元的残差写入方向通常更相似。",
+  "Position groups neurons by similarity of their input weights.":
+    "按神经元输入权重的相似性排列位置。",
   "Lyra published UMAP": "Lyra 发布的 UMAP",
   "Live HF write PCA": "实时 HF 写入权重 PCA",
   "Sweep study": "扫描实验",
@@ -83,6 +85,7 @@ const zh = {
   Position: "排列方式",
   "Neuron ID": "神经元编号",
   "Similar writes": "相似写入",
+  "Similar reads": "相似读取",
   Connections: "连接",
   Hidden: "隐藏",
   "1 hop": "一跳",

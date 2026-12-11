@@ -1,21 +1,30 @@
 import itertools
+import json
 import math
 import time
+from contextlib import closing
 from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
 import torch
 
-from .design import DESIGN, PROMPTS, question
+from .design import question, sweep_design
 from .engine import Engine, normalized_push
 from .rank import rank
 from .store import Store
 
 
-def neurons(spec, width):
+def neurons(spec, width, seed=0):
     if spec == "all":
         return list(range(width))
+    if spec.startswith("random:"):
+        count = int(spec.removeprefix("random:"))
+        if not 1 <= count <= width:
+            raise ValueError(f"Random neuron count must lie within 1..{width}")
+        return sorted(
+            np.random.default_rng(seed + 1).choice(width, count, replace=False).tolist()
+        )
     chosen = set()
     for part in spec.split(","):
         lo, dash, hi = part.partition("-")
@@ -41,25 +50,65 @@ def control_vectors(profile, seed, layer, count, width, hidden):
     ).astype("float32")
 
 
-def run(args, engine=None):
+def corpus_contexts(tokenizer, path):
+    pretokenized = Path(path).suffix.lower() == ".jsonl"
+    with open(path, encoding="utf-8") as corpus:
+        for number, line in enumerate(corpus, 1):
+            if not line.strip():
+                continue
+            if pretokenized:
+                ids = json.loads(line)
+                if not isinstance(ids, list) or not all(
+                    type(i) is int and i >= 0 for i in ids
+                ):
+                    raise ValueError(
+                        f"{path}:{number}: expected an array of nonnegative token IDs"
+                    )
+                yield ids
+            else:
+                yield tokenizer(line.strip(), add_special_tokens=False).input_ids
+
+
+def run(args, engine=None, *, corpus_median=None):
     model_id = (
         str(Path(args.model).resolve()) if Path(args.model).is_dir() else args.model
     )
     if engine is None:
         engine = Engine.load(model_id, args.revision)
     layer = engine.arch.layer(args.layer)
-    selected = neurons(args.neurons, layer.width)
-    prompts = {k: question(engine.tokenizer, v) for k, v in PROMPTS.items()}
+    selected = neurons(args.neurons, layer.width, args.seed)
+    texts, design = sweep_design(getattr(args, "design", None))
+    prompts = {k: question(engine.tokenizer, v) for k, v in texts.items()}
     median = args.median
+    corpus_stat = None
     if median is None:
         if args.corpus:
-            with open(args.corpus) as corpus:
-                sequences = (
-                    engine.tokenizer(line.strip()).input_ids
-                    for line in corpus
-                    if line.strip()
-                )
-                median = engine.median_norm(args.layer, sequences)
+            saved = {}
+            if Path(args.out).is_file():
+                with closing(Store(args.out)) as existing:
+                    if existing.db.execute(
+                        "select 1 from sqlite_master where name='settings'"
+                    ).fetchone():
+                        saved = existing.config or {}
+            if (
+                saved.get("calibration") == str(args.corpus)
+                and "calibration_statistic" not in saved
+            ):
+                # Resuming a legacy run must retain its original baseline and dose scale.
+                with open(args.corpus, encoding="utf-8") as corpus:
+                    sequences = (
+                        engine.tokenizer(line.strip()).input_ids
+                        for line in corpus
+                        if line.strip()
+                    )
+                    median = engine.median_norm(args.layer, sequences)
+            else:
+                corpus_stat = "noninitial_p50"
+                median = corpus_median
+                if median is None:
+                    median = engine.corpus_medians(
+                        [args.layer], corpus_contexts(engine.tokenizer, args.corpus)
+                    )[args.layer]
         else:
             median = engine.median_norm(args.layer, prompts.values())
     if not math.isfinite(median) or median <= 0:
@@ -77,7 +126,7 @@ def run(args, engine=None):
         ("random", n) for n in range(args.controls)
     ]
     jobs = [("baseline", -1, p, 0.0) for p in prompts]
-    jobs.extend((kind, n, p, d) for kind, n in units for p, d in DESIGN)
+    jobs.extend((kind, n, p, d) for kind, n in units for p, d in design)
     config = {
         "format": 2,
         "model": model_id,
@@ -92,9 +141,9 @@ def run(args, engine=None):
         "calibration": "explicit"
         if args.median is not None
         else str(args.corpus or "sweep prompts"),
-        "prompts": PROMPTS,
+        "prompts": texts,
         "prompt_ids": prompts,
-        "design": DESIGN,
+        "design": design,
         "max_tokens": args.max_tokens,
         "top_k": args.top_k,
         "jobs": len(jobs),
@@ -102,6 +151,8 @@ def run(args, engine=None):
         "kernel_profile": engine.kernel_profile,
         "packages": {p: version(p) for p in ("torch", "transformers", "kernels")},
     }
+    if corpus_stat:
+        config["calibration_statistic"] = corpus_stat
     store = Store(args.out, create=True)
     try:
         store.initialize(config)

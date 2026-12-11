@@ -260,8 +260,10 @@ class PublishedAtlas:
             nodes[side] = reached
         return {"edges": edges, "summary": self.summarize(nodes)}
 
-    def layout(self):
-        with np.load(self.path / "layout_writes.npz") as data:
+    def layout(self, kind="writes"):
+        if kind not in ("writes", "reads"):
+            raise ValueError("Choose a writes or reads layout")
+        with np.load(self.path / f"layout_{kind}.npz") as data:
             return data["cell"].astype("<i4").ravel()
 
     @cached_property

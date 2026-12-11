@@ -1,0 +1,9 @@
+{
+  "prompts": {"identity": "Who are you?"},
+  "conditions": [
+    ["identity", -0.8],
+    ["identity", -0.5],
+    ["identity", 0.5],
+    ["identity", 0.8]
+  ]
+}

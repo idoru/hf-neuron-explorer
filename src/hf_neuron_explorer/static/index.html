@@ -34,6 +34,7 @@
             <select id="layout">
               <option value="id">Neuron ID</option>
               <option value="writes">Similar writes</option>
+              <option value="reads" hidden>Similar reads</option>
             </select></label
           >
           <label
@@ -88,6 +89,9 @@
           <span id="coverage"></span>
           <span id="writeKey" hidden
             >Nearby points tend to write in similar directions.</span
+          >
+          <span id="readKey" hidden
+            >Position groups neurons by similarity of their input weights.</span
           >
           <button id="reloadLayers" hidden>Load newly measured layers</button>
           <span id="headKey" hidden>Blue squares = attention heads</span>

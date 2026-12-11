@@ -101,8 +101,8 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument(
         "--geometry",
-        choices=("both", "connections", "writes"),
-        help="Build checkpoint geometry when assembling or updating a local atlas",
+        choices=("both", "connections", "writes", "reads"),
+        help="Build writes and connections (both), or one selected index",
     )
     args = p.parse_args()
     with closing(Store(args.db)) as store:

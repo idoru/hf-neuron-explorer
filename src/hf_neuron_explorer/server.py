@@ -62,6 +62,7 @@ def create_app(
     runtime=None,
     studies=None,
     study_path="",
+    depth_study_path="/studies/matched-depth",
     state_parent=None,
 ):
     from .engine import Engine, normalized_push
@@ -139,10 +140,10 @@ def create_app(
     layout_index = geometry_index("layout_writes.npz")
     if geometry_atlas and not any(
         (geometry_atlas.path / name).is_file()
-        for name in ("connections.npz", "layout_writes.npz")
+        for name in ("connections.npz", "layout_writes.npz", "layout_reads.npz")
     ):
         raise ValueError(
-            "The geometry directory has no saved connections or write layout"
+            "The geometry directory has no saved connections or neuron layouts"
         )
     if transport_dir is None and atlas and (atlas.path / "rjpp/lenses/r.pt").is_file():
         transport_dir = atlas.path / "rjpp"
@@ -293,12 +294,14 @@ def create_app(
             "layers": {l: read_run(l) for l in list(runs) if l != primary},
             "published_atlas": bool(atlas and atlas.indexes),
             "indexed_layout": bool(layout_index),
+            "read_layout": bool(geometry_index("layout_reads.npz")),
             "write_layout_source": (
                 "Local PCA / UMAP" if layout_index.local else "Lyra published UMAP"
             )
             if layout_index
             else "Live HF write PCA",
             "depth_discovery": depth_dir is not None,
+            "depth_study_path": depth_study_path,
             "study_path": study_path or "/",
             "studies": study_list(),
             "live_transports": bool(transport_dir),
@@ -443,6 +446,18 @@ def create_app(
     @app.get("/api/layout/writes")
     def layout():
         return Response(content=layout_bytes(), media_type="application/octet-stream")
+
+    @app.get("/api/layout/reads")
+    def read_layout():
+        index = geometry_index("layout_reads.npz")
+        if not index:
+            raise HTTPException(
+                404, "Build the input-weight layout with hfne-atlas --geometry reads"
+            )
+        return Response(
+            content=index.layout("reads").tobytes(),
+            media_type="application/octet-stream",
+        )
 
     @app.get("/api/published/{layer}/{neuron}")
     def published(layer: int, neuron: int):

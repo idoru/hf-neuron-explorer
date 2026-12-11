@@ -54,6 +54,13 @@ def test_direction_is_single_neuron_write(cls, cfg):
     shifted[:, 17] += 1.5
     expected = get_down_projection_direction(model, 1, 17).expand(3, -1)
     torch.testing.assert_close(proj(shifted) - proj(activation), 1.5 * expected)
+    mlp = block.block.mlp
+    features = (
+        mlp.c_fc.weight[:, 17]
+        if cfg is GPT2Config
+        else torch.cat((mlp.gate_proj.weight[17], mlp.up_proj.weight[17]))
+    )
+    torch.testing.assert_close(block.read_features()[17], features)
     with pytest.raises(IndexError):
         block.direction(-1)
 
@@ -187,3 +194,38 @@ def test_generate_uses_raw_greedy_logits():
     row = e.generate(0, ids, None, max_tokens=1)[0]
     assert row["token_ids"] == [expected.argmax().item()]
     assert row["logprob"][0] == pytest.approx(expected.max().item(), abs=1e-5)
+    # A fixed-length timing arm may encounter EOS in its first step.
+    e.eos = expected.argmax().item()
+    assert e.generate(0, ids, None, max_tokens=3)[0]["finish"] == "stop"
+    fixed = e.generate(0, ids, None, max_tokens=3, top_k=0, ignore_eos=True)[0]
+    assert fixed["finish"] == "length" and len(fixed["token_ids"]) == 3
+    assert fixed["token_ids"][0] == e.eos and fixed["logprob"] == []
+
+
+def test_corpus_calibration_excludes_first_token_and_interpolates_even_p50():
+    class Tokenizer:
+        pad_token_id = 0
+        eos_token_id = 2
+
+    model = tiny(LlamaForCausalLM, LlamaConfig)
+    engine = Engine(model, Tokenizer())
+    sequences = [[8], [1, 4, 6], [3, 5, 9]]
+    medians = engine.corpus_medians([0, 1], sequences)
+    for layer in (0, 1):
+        rows = []
+
+        def collect(_module, _args, output, rows=rows):
+            h = output[0] if isinstance(output, tuple) else output
+            rows.extend(h[0, 1:].norm(dim=1).tolist())
+
+        handle = engine.arch.layer(layer).block.register_forward_hook(collect)
+        try:
+            with torch.inference_mode():
+                for ids in sequences:
+                    engine._forward(engine.batch([ids]))
+        finally:
+            handle.remove()
+        assert len(rows) == 4
+        assert medians[layer] == pytest.approx(sum(sorted(rows)[1:3]) / 2)
+    with pytest.raises(ValueError, match="noninitial"):
+        engine.corpus_medians([1], [[2]])

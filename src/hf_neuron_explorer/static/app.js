@@ -50,6 +50,7 @@ async function start() {
   const setEdge = edgeExperiment($, node, api);
   const primary = await api("/api/run");
   const { config, ranking, published_atlas } = primary;
+  $("layout").querySelector('[value="reads"]').hidden = !primary.read_layout;
   if (primary.write_layout_source)
     $("layout").querySelector('[value="writes"]').title =
       primary.write_layout_source;
@@ -171,10 +172,14 @@ async function start() {
     const label = runs.has(i) ? "sweep results" : "unswept";
     focus.add(new Option("Layer " + i + " · " + label, i));
   });
-  Object.entries(config.prompts).forEach(([k, v]) =>
-    prompt.add(new Option(v, k)),
-  );
-  prompt.value = "who";
+  function selectPrompts(current) {
+    const selected = prompt.value;
+    prompt.replaceChildren(
+      ...Object.entries(current).map(([id, text]) => new Option(text, id)),
+    );
+    if (Object.hasOwn(current, selected)) prompt.value = selected;
+    else if (Object.hasOwn(current, "who")) prompt.value = "who";
+  }
   function samples() {
     const panel = $("samples");
     panel.replaceChildren();
@@ -411,6 +416,7 @@ async function start() {
       if (version === epoch) {
         rollouts = details.rollouts;
         comparison = details.comparison;
+        selectPrompts(runs.get(l)?.config.prompts || config.prompts);
         filters();
       }
     } catch (err) {
@@ -541,8 +547,8 @@ async function start() {
   });
   let listedLayer,
     graphRequest = 0,
-    searchRequest = 0,
-    cells;
+    searchRequest = 0;
+  const layouts = new Map();
   const graphCache = new Map();
   function measuredRanges() {
     const groups = [];
@@ -703,24 +709,29 @@ async function start() {
     }
   }
   $("layout").onchange = async () => {
+    const kind = $("layout").value;
     $("writeKey").hidden = true;
-    if ($("layout").value === "id") {
+    $("readKey").hidden = true;
+    if (kind === "id") {
       map.layout(null);
       return;
     }
     try {
-      if (!cells) {
-        const res = await localFetch("/api/layout/writes");
-        if (!res.ok) throw Error("Write layout unavailable");
-        cells = new Int32Array(await res.arrayBuffer());
+      if (!layouts.has(kind)) {
+        const res = await localFetch("/api/layout/" + kind);
+        if (!res.ok) throw Error("Layout unavailable");
+        layouts.set(kind, new Int32Array(await res.arrayBuffer()));
       }
-      if ($("layout").value === "writes") {
-        map.layout(cells);
-        $("writeKey").hidden = false;
+      if ($("layout").value === kind) {
+        map.layout(layouts.get(kind));
+        $(kind === "writes" ? "writeKey" : "readKey").hidden = false;
       }
     } catch (err) {
-      $("layout").value = "id";
-      error(err);
+      if ($("layout").value === kind) {
+        $("layout").value = "id";
+        map.layout(null);
+        error(err);
+      }
     }
   };
   $("web").onclick = () => {

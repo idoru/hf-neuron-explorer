@@ -376,6 +376,11 @@ def test_standalone_geometry_mount_without_lens_files(tmp_path):
             and not data["available_lenses"]
         )
         assert browser.get("/api/layout/writes").content == cells.tobytes()
+        assert not data["read_layout"]
+        assert browser.get("/api/layout/reads").status_code == 404
+        np.savez(atlas / "layout_reads.npz", cell=cells[::-1])
+        assert browser.get("/api/run").json()["read_layout"]
+        assert browser.get("/api/layout/reads").content == cells[::-1].tobytes()
         links = browser.get("/api/connections/0/7").json()
         assert (
             links["source"] == "Locally computed HF weight index"
@@ -394,7 +399,11 @@ def test_depth_study_exposes_even_the_sample_on_the_targeted_layer(tmp_path):
     cfg["max_tokens"] = 8
     with sqlite3.connect(path) as db:
         db.execute("update settings set config=?", (json.dumps(cfg),))
-    with TestClient(survey_app(primary, depth_dir=depth)) as browser:
+    independent = tmp_path / "another"
+    named_path = "/studies/another"
+    with TestClient(
+        survey_app(primary, depth_dir=depth, surveys=[("another", independent)])
+    ) as browser:
         report = browser.get("/api/depth").json()
         assert report[0]["layer"] == 0 and report[0]["top"][0]["neuron"] == 7
         assert (
@@ -405,3 +414,15 @@ def test_depth_study_exposes_even_the_sample_on_the_targeted_layer(tmp_path):
         assert browser.get("/studies/matched-depth/api/names").json() == {
             "0/7": "shared"
         }
+        assert browser.get(named_path + "/api/run").status_code == 409
+        independent.mkdir()
+        result = independent / "L01.db"
+        other = tiny_run(result)
+        other["layer"] = 1
+        with sqlite3.connect(result) as db:
+            db.execute("update settings set config=?", (json.dumps(other),))
+        named = browser.get(named_path + "/api/run").json()
+        assert named["config"]["layer"] == 1 and named["depth_study_path"] == named_path
+        assert [
+            row["layer"] for row in browser.get(named_path + "/api/depth").json()
+        ] == [1]
