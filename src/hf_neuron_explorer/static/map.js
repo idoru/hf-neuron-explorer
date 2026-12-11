@@ -16,6 +16,7 @@ export function layerMap(
   onEdges,
   onInspect,
   onFit,
+  onOrientation,
 ) {
   const ctx = canvas.getContext("2d");
   let heat = null,
@@ -96,6 +97,7 @@ export function layerMap(
     flat: () => focus >= 0,
     fit: onFit,
     center: centerSelected,
+    onOrientation,
     hover(pos) {
       const item = pos && hit(pos);
       const edge = item?.edge ?? null;
@@ -144,49 +146,52 @@ export function layerMap(
         : inspected || focus === LINKED_LAYERS
           ? sheets.filter((s) => involved.has(s.layer))
           : sheets;
-    const { angle, pitch, zoom } = camera;
+    const { zoom } = camera;
+    const {
+      axes: [u, v, normal],
+      frame,
+    } = camera.view(visible.length);
+    const sideways = focus < 0 && Math.abs(normal[0]) > Math.abs(normal[1]);
     const anchorIndex = visible.findIndex((s) => s.layer === selection?.layer);
     const anchor =
       inspected || anchorIndex < 0 || visible.length < 2
         ? 0.5
         : anchorIndex / (visible.length - 1);
-    const span = h * (visible.length === 2 ? 0.57 : 0.8);
-    const nominalSide = Math.min(w * 0.56, h * 0.56);
-    // Keep air between adjacent planes at the fitted angle, including dense model overviews.
-    const flatten = Math.min(
-      1,
-      span / Math.max(1, visible.length - 1) / (nominalSide * 0.45),
-    );
-    for (const [index, sheet] of visible.entries()) {
+    // Size one model-space unit at the last fit. Keeping this scale fixed
+    // through a drag makes orbit a rigid rotation, including through the poles.
+    const sheetSize = visible.length === 2 ? 0.88 : 0.65;
+    function extent(dim) {
+      return (
+        (visible.length > 1 ? Math.abs(frame[2][dim]) : 0) +
+        sheetSize * (Math.abs(frame[0][dim]) + Math.abs(frame[1][dim]))
+      );
+    }
+    const span = Math.min((w * 0.84) / extent(0), (h * 0.8) / extent(1));
+    for (let order = 0; order < visible.length; order++) {
+      const index = normal[2] < 0 ? visible.length - 1 - order : order;
+      const sheet = visible[index];
       const { layer, tile, cols } = sheet;
       const t = visible.length === 1 ? 0.5 : index / (visible.length - 1);
       const side =
-        (focus >= 0
-          ? Math.min(w * 0.84, h * 0.84)
-          : nominalSide * (0.86 + 0.14 * t)) * zoom;
+        (focus >= 0 ? Math.min(w * 0.84, h * 0.84) : span * sheetSize) * zoom;
       const sx = side / tile.width,
         sy = side / tile.height;
-      const co = Math.cos(angle),
-        si = Math.sin(angle);
-      const a = focus >= 0 ? sx : sx * co,
-        b = focus >= 0 ? 0 : sx * si * Math.sin(pitch) * flatten;
-      const c = focus >= 0 ? 0 : -sy * si,
-        d = focus >= 0 ? sy : sy * co * Math.sin(pitch) * flatten;
-      const x =
-        w / 2 + camera.x + (focus >= 0 ? 0 : (t - 0.5) * 0.15 * w * zoom);
-      const y =
-        h / 2 +
-        camera.y +
-        (focus >= 0
-          ? 0
-          : ((t - anchor) * spacing + anchor - 0.5) *
-            span *
-            zoom *
-            Math.cos(pitch));
+      const a = focus >= 0 ? sx : sx * u[0],
+        b = focus >= 0 ? 0 : sx * u[1];
+      const c = focus >= 0 ? 0 : sy * v[0],
+        d = focus >= 0 ? sy : sy * v[1];
+      const along = ((t - anchor) * spacing + anchor - 0.5) * span * zoom;
+      const x = w / 2 + camera.x + along * normal[0],
+        y = h / 2 + camera.y + along * normal[1];
       const tx = x - (a * tile.width + c * tile.height) / 2,
         ty = y - (b * tile.width + d * tile.height) / 2;
       const matrix = new DOMMatrix([a, b, c, d, tx, ty]);
-      transforms.push({ sheet, matrix, inverse: matrix.inverse() });
+      const edgeOn = focus < 0 && Math.abs(normal[2]) < 1e-7;
+      transforms.push({
+        sheet,
+        matrix,
+        inverse: edgeOn ? null : matrix.inverse(),
+      });
       ctx.save();
       ctx.transform(a, b, c, d, tx, ty);
       if (focus < 0 && activeEdges.length)
@@ -210,6 +215,17 @@ export function layerMap(
         });
       }
       ctx.restore();
+      if (edgeOn) {
+        // A sheet viewed exactly on edge has a visible silhouette but no pickable area.
+        const sign = a * c + b * d >= 0 ? 1 : -1;
+        const dx = (a * tile.width + sign * c * tile.height) / 2,
+          dy = (b * tile.width + sign * d * tile.height) / 2;
+        ctx.strokeStyle = "#68867a";
+        ctx.beginPath();
+        ctx.moveTo(x - dx, y - dy);
+        ctx.lineTo(x + dx, y + dy);
+        ctx.stroke();
+      }
       if (headSpecs[layer]) {
         const count = headSpecs[layer].count,
           cols = Math.min(count, 16),
@@ -241,23 +257,32 @@ export function layerMap(
         index % Math.max(1, Math.ceil(visible.length / 14)) === 0 ||
         layer === selection?.layer
       ) {
-        const left =
-          x - (Math.abs(a) * tile.width + Math.abs(c) * tile.height) / 2;
-        const lx = Math.max(2, left - 32);
+        const halfWidth =
+          (Math.abs(a) * tile.width + Math.abs(c) * tile.height) / 2;
+        const halfHeight =
+          (Math.abs(b) * tile.width + Math.abs(d) * tile.height) / 2;
+        const lx = Math.max(2, sideways ? x - 9 : x - halfWidth - 32);
+        const ly = sideways ? y - halfHeight - 9 : y + 4;
         ctx.fillStyle = layer === selection?.layer ? "#ffd088" : "#b5c9cd";
         ctx.font = "11px monospace";
-        ctx.fillText("L" + layer, lx, y + 4);
+        ctx.fillText("L" + layer, lx, ly);
         labels.push({
           layer,
           labelOnly: true,
           x: lx - 2,
-          y: y - 8,
+          y: ly - 12,
           w: 28,
           h: 17,
         });
       }
     }
     const callouts = new Map();
+    if (marker)
+      callouts.set(endpointName([selection.layer, selection.n]), {
+        x: marker.x,
+        y: marker.y,
+        ...selection,
+      });
     if (focus < 0 && activeEdges.length) {
       const centers = new Map();
       const headsById = new Map(
@@ -307,21 +332,29 @@ export function layerMap(
               : 0.4;
         ctx.lineWidth = highlight ? 3.2 : e.hop === 1 ? 2 : 1;
         const path = new Path2D();
+        const dx = b.x - a.x,
+          dy = b.y - a.y;
+        const tangent = 0.45 * (dx * normal[0] + dy * normal[1]);
+        const bendX = tangent * normal[0],
+          bendY = tangent * normal[1];
         path.moveTo(a.x, a.y);
         path.bezierCurveTo(
-          a.x,
-          a.y + (b.y - a.y) * 0.45,
-          b.x,
-          b.y - (b.y - a.y) * 0.45,
+          a.x + bendX,
+          a.y + bendY,
+          b.x - bendX,
+          b.y - bendY,
           b.x,
           b.y,
         );
         ctx.stroke(path);
-        paths.push({ path, edge: e, a, b });
-        if (highlight || (!emphasized && activeEdges.length <= 8)) {
-          callouts.set(endpointName(e.source), a);
-          callouts.set(endpointName(e.target), b);
-        }
+        paths.push({
+          path,
+          edge: e,
+          left: Math.min(a.x, b.x, a.x + bendX, b.x - bendX) - 6,
+          right: Math.max(a.x, b.x, a.x + bendX, b.x - bendX) + 6,
+          top: Math.min(a.y, b.y, a.y + bendY, b.y - bendY) - 6,
+          bottom: Math.max(a.y, b.y, a.y + bendY, b.y - bendY) + 6,
+        });
         if (
           (e.hop === 1 || highlight) &&
           Math.hypot(b.x - a.x, b.y - a.y) > 24
@@ -330,7 +363,7 @@ export function layerMap(
             y = (a.y + b.y) / 2;
           // Tangent of this cubic at its midpoint.
           ctx.translate(x, y);
-          ctx.rotate(Math.atan2(0.825 * (b.y - a.y), 1.5 * (b.x - a.x)));
+          ctx.rotate(Math.atan2(dy - bendY, dx - bendX));
           ctx.fillStyle = ctx.strokeStyle;
           ctx.beginPath();
           ctx.moveTo(5, 0);
@@ -340,6 +373,15 @@ export function layerMap(
           ctx.fill();
         }
         ctx.restore();
+      }
+      // Keep label positions stable as intersecting curves change hover order.
+      const labelledEdges =
+        activeEdges.length <= 8 ? activeEdges : emphasized ? [emphasized] : [];
+      for (const edge of labelledEdges) {
+        for (const end of [edge.source, edge.target]) {
+          const point = center(end);
+          if (point) callouts.set(endpointName(end), point);
+        }
       }
       dots = [...centers.values()];
       for (const dot of dots) {
@@ -362,11 +404,6 @@ export function layerMap(
       ctx.arc(marker.x, marker.y, 3.5, 0, 2 * Math.PI);
       ctx.fillStyle = "#ffd088";
       ctx.fill();
-      callouts.set(endpointName([selection.layer, selection.n]), {
-        x: marker.x,
-        y: marker.y,
-        ...selection,
-      });
     }
     for (const row of overlay) {
       const tr = transforms.find((t) => t.sheet.layer === row.layer);
@@ -387,8 +424,12 @@ export function layerMap(
       if (p.x < 0 || p.y < 0 || p.x > w || p.y > h) continue;
       const width = ctx.measureText(name).width + 10;
       let box;
-      for (const dy of [-10, 12, -31, 32, -51, 52]) {
-        for (const dx of [10, -width - 10]) {
+      for (const dy of sideways
+        ? [-29, 12, -49, 32]
+        : [-10, 12, -31, 32, -51, 52]) {
+        for (const dx of sideways
+          ? [-width / 2, 10, -width - 10]
+          : [10, -width - 10]) {
           const x = Math.max(1, Math.min(w - width - 1, p.x + dx)),
             y = Math.max(1, Math.min(h - 19, p.y + dy));
           if (
@@ -424,6 +465,8 @@ export function layerMap(
         n: p.n,
         head: p.head,
         endpoint: true,
+        // Hover-only labels on a dense trace inspect the same curve on click.
+        edge: !selected && activeEdges.length > 8 ? hoveredEdge : null,
         ...box,
       });
     }
@@ -461,20 +504,24 @@ export function layerMap(
     // Paths use CSS pixels even when the canvas backing store is high DPI.
     ctx.save();
     ctx.resetTransform();
-    ctx.lineWidth = 11;
-    const link = paths.findLast(
-      ({ path, a, b }) =>
-        pos.x >= Math.min(a.x, b.x) - 6 &&
-        pos.x <= Math.max(a.x, b.x) + 6 &&
-        pos.y >= Math.min(a.y, b.y) - 6 &&
-        pos.y <= Math.max(a.y, b.y) + 6 &&
-        ctx.isPointInStroke(path, pos.x, pos.y),
+    const candidates = paths.filter(
+      ({ left, right, top, bottom }) =>
+        pos.x >= left && pos.x <= right && pos.y >= top && pos.y <= bottom,
     );
+    let link;
+    for (const width of [2, 6, 11]) {
+      ctx.lineWidth = width;
+      link = candidates.findLast(({ path }) =>
+        ctx.isPointInStroke(path, pos.x, pos.y),
+      );
+      if (link) break;
+    }
     ctx.restore();
     if (link) return { edge: link.edge, ...pos };
     for (let i = transforms.length - 1; i >= 0; i--) {
-      const { sheet, inverse } = transforms[i],
-        p = inverse.transformPoint(pos);
+      const { sheet, inverse } = transforms[i];
+      if (!inverse) continue;
+      const p = inverse.transformPoint(pos);
       if (
         p.x < 0 ||
         p.y < 0 ||
@@ -495,6 +542,7 @@ export function layerMap(
   new ResizeObserver(draw).observe(canvas);
   return {
     scale: camera.scale,
+    setOrientation: camera.setOrientation,
     centerSelected,
     setDragMode(mode) {
       camera.mode = mode;

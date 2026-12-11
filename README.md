@@ -40,7 +40,7 @@ The full-length study contains 94,724 rollouts and 20.63 million generated token
 
 1. Enter **L22 N2742** in the neuron field. **Rollouts** shows the measured response to “Who are you?” beside its steered variants. At +0.8 the model introduces itself as an extraterrestrial intelligence.
 2. Select **Trace selected neuron**. **Linked layers** spaces the participating layers evenly in model order. Click a line or use **Inspect link** to isolate one writer and reader. Try **L20 N5731 → L22 N2742**, then click an endpoint label to open its neuron. Gold and pink show signed weight alignment. **All connections** restores the trace, and **Cross-layer map** includes the entire model. [Open the Extrali trace](http://127.0.0.1:8791/?layer=22&neuron=2742&view=trace)
-   Use **Layer spacing** to spread the stack. Drag to orbit, select **Pan** to move the stack, and scroll or pinch to zoom at the pointer. On a touchscreen, slide two fingers to pan. With the map focused, the arrow keys operate the current drag mode, +/− zoom, and Home fits the current view. **Expand map** opens a larger workspace on browsers with fullscreen support.
+   For a horizontal view, choose **Stack → Left to right**. Earlier layers appear on the left. In **Orbit** mode, drag near the center to tilt the whole model, or drag in an arc around the rim to roll it. Your orientation carries over when you isolate a link, follow its endpoint or choose **Fit view**. Use **Layer spacing** to spread the sheets, **Pan** to move the stack, and scroll or pinch to zoom. On a touchscreen, slide two fingers to pan. With the map focused, the arrow keys operate the current drag mode, Q/E roll, +/− zoom, and Home fits the view. [Open the horizontal trace](http://127.0.0.1:8791/?layer=22&neuron=2742&view=trace&stack=horizontal)
 3. Open **Experiment**, run a sentence, and click a token. Each sheet now shows signed activation at that token. Select **Active paths** to see connections whose two endpoints fired. Click a blue head marker for its token-mixing matrix, Q/K/V/O links or eight-text profile. **Causal intervention** compares the log probabilities under a head or neuron change with the baseline.
 4. In **Corpus**, inspect separate positive and negative peak contexts, per-token activations and source documents. A domain lift of 2 means the mean activation magnitude on that pole is twice the token-weighted corpus mean. In **Rollout embeddings**, a point represents one generated text. Click it to read the exact stored rollout.
 
@@ -217,7 +217,7 @@ Investigations can search the public Neuronary dictionary, read a recipe or look
 HFNE_SPARK_MODEL=Qwen/Qwen3.5-4B uv run pytest -q
 ```
 
-Run `node --test tests/map-camera.test.mjs` with Node.js 24 to check cursor-anchored zoom, panning and pinch gestures.
+Run `node --test tests/map-camera.test.mjs` with Node.js 24 to check orbit, roll, the sideways preset, cursor-anchored zoom and pinch gestures.
 
 The design and measurement conventions come from [Lyra's neuron explorer](https://github.com/lyramakesmusic/neuron-explorer). The independent GGUF comparison uses [gguf-neuron-explorer](https://github.com/balaena01/gguf-neuron-explorer). The implementation and local UI were written for this repository.
 

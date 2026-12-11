@@ -18,6 +18,8 @@ The reference is Lyra's explorer at commit `7ec363d2`. The Spark serves an indep
 | Live transport lenses | The Spark projected L22 N2742 through both FP32 matrices and recovered all 48 published top-12 slots across both signs. Chromium requested 15 per pole and displayed 60 token chips with logits across the two lenses. |
 | Public recipe tools | Anonymous recipe search, recipe retrieval and public L22 N2742 lookup returned real Neuronary records. Investigation contributions produce an inspectable draft. Account submissions are made directly from the person's browser. The Spark verification used public reads and exercised draft creation locally. |
 
+In horizontal view, Chromium measured the L20 and L22 sheet centers 345 CSS pixels apart horizontally with zero vertical offset on a 1440 × 960 desktop viewport. Mouse and touch rim drags also rotated a vertical stack sideways. Fitting the view, isolating a link and following its endpoint preserved the free orientation. Looking through the back of the 32-layer stack reversed draw order. Clicking an overlapping cell returned L0 N8011, matching the front sheet's layout index.
+
 ## Native model geometry
 
 The Spark rebuilt the complete Qwen3.5 neighbor index from the HF checkpoint. Each row records up to 24 earlier writers or later readers. The first layer has no incoming list and the last has no outgoing list. The comparison counts entries in the two directional lists separately.

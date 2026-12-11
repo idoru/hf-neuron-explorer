@@ -79,13 +79,68 @@ test("two fingers pan and scale together without picking when the fingers lift",
 test("pan mode and pointer capture loss preserve the selected neuron", () => {
   const { camera, pointer, picks } = scene();
   camera.mode = "pan";
-  const angle = camera.angle;
+  const axes = camera.view(7).axes;
   pointer("pointerdown", 1, 50, 50);
   pointer("pointermove", 1, 90, 65);
   pointer("lostpointercapture", 1, 90, 65);
   pointer("pointerup", 1, 90, 65);
   assert.deepEqual(
-    [camera.x, camera.y, camera.angle, picks],
-    [40, 15, angle, []],
+    [camera.x, camera.y, camera.view(7).axes, picks],
+    [40, 15, axes, []],
   );
+});
+
+test("sideways preset projects increasing layer indices to the right at every density", () => {
+  const { camera } = scene();
+  camera.setOrientation("horizontal");
+  for (const count of [2, 7, 32]) {
+    const [u, v, normal] = camera.view(count).axes;
+    assert.ok(normal[0] > 0.95 && Math.abs(normal[1]) < 1e-12);
+    assert.ok(Math.abs(u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) < 1e-12);
+  }
+  camera.reset();
+  assert.ok(camera.view(7).axes[2][0] > 0.95);
+});
+
+test("dragging around the rim rolls the whole stack by a quarter turn", () => {
+  const { camera, pointer, picks } = scene();
+  camera.x = 57;
+  camera.y = -34;
+  const start = camera.view(7).axes;
+  pointer("pointerdown", 1, 480, 200);
+  for (let step = 1; step <= 12; step++) {
+    const angle = (-Math.PI * step) / 24;
+    pointer(
+      "pointermove",
+      1,
+      300 + 180 * Math.cos(angle),
+      200 + 180 * Math.sin(angle),
+    );
+  }
+  pointer("pointerup", 1, 300, 20);
+  const { axes, frame } = camera.view(7);
+  for (let i = 0; i < 3; i++) {
+    assert.ok(Math.abs(axes[i][0] - start[i][1]) < 1e-10);
+    assert.ok(Math.abs(axes[i][1] + start[i][0]) < 1e-10);
+  }
+  assert.deepEqual(frame, start);
+  assert.deepEqual(picks, []);
+  camera.reset();
+  assert.deepEqual(camera.view(2), { axes, frame: axes });
+});
+
+test("orbit can turn through the rear hemisphere and complete a full revolution", () => {
+  const { camera, canvas } = scene();
+  const start = camera.view(32).axes;
+  function tilt() {
+    canvas.onkeydown({ key: "ArrowDown", preventDefault() {} });
+  }
+  for (let i = 0; i < 12; i++) tilt();
+  const back = camera.view(32).axes[2];
+  assert.ok(back[1] < -0.99 && back[2] < 0);
+  for (let i = 0; i < 12; i++) tilt();
+  camera
+    .view(32)
+    .axes.flat()
+    .forEach((v, i) => assert.ok(Math.abs(v - start.flat()[i]) < 1e-10));
 });

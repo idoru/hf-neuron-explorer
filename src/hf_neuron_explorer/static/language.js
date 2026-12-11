@@ -4,6 +4,11 @@ const zh = {
   "Inspect link": "查看连接",
   "All connections": "所有连接",
   "Layer spacing": "层间距",
+  Stack: "堆叠",
+  "Stack orientation": "堆叠方向",
+  "Top to bottom": "从上到下",
+  "Left to right": "从左到右",
+  "Free orbit": "自由旋转",
   Drag: "拖动",
   Orbit: "旋转",
   Pan: "平移",
@@ -13,8 +18,8 @@ const zh = {
   "Expand map": "全屏显示",
   "Exit expanded map": "退出全屏",
   "Drag to pan. Scroll or pinch to zoom.": "拖动平移，滚动或双指缩放。",
-  "Scroll or pinch to zoom. Click a line to isolate its endpoints.":
-    "滚动或双指缩放。点击连线可单独查看其两个端点。",
+  "Drag near the center to tilt or around the rim to roll. Click a line to inspect it.":
+    "在中心附近拖动可倾斜视图，沿边缘拖动可转动整个层组。点击连线可查看端点。",
   "The ring marks the destination. Click either endpoint label to follow it.":
     "圆环标记连接的目标。点击任一端点标签即可继续追踪。",
   "Download investigation": "下载研究记录",

@@ -1,14 +1,52 @@
+// The three columns are the sheet's two axes and the layer axis in camera
+// space. Screen x points right, y down, and positive depth is near the viewer.
+function stackAxes(preset, count) {
+  const pitch = Math.min(0.23, 1.15 / Math.max(1, count - 1));
+  const c = Math.cos(0.55),
+    s = Math.sin(0.55);
+  const p = Math.sin(pitch),
+    q = Math.cos(pitch);
+  const vertical = [
+    [c, s * p, -s * q],
+    [-s, c * p, -c * q],
+    [0, q, p],
+  ];
+  return preset === "horizontal"
+    ? vertical.map(([x, y, z]) => [y, -x, z])
+    : vertical;
+}
+
+const cross = ([x, y, z], [u, v, w]) => [
+  y * w - z * v,
+  z * u - x * w,
+  x * v - y * u,
+];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+// Rodrigues' formula, applied equally to the sheets and their stack axis.
+function rotateAxes(axes, axis, angle) {
+  const length = Math.hypot(...axis);
+  const unit = axis.map((v) => v / length),
+    c = Math.cos(angle),
+    s = Math.sin(angle);
+  return axes.map((vec) => {
+    const tangent = cross(unit, vec),
+      parallel = dot(unit, vec) * (1 - c);
+    return vec.map((v, i) => v * c + tangent[i] * s + unit[i] * parallel);
+  });
+}
+
 // Map coordinates are CSS pixels. A wheel or pinch keeps the world point
 // under the cursor (or the midpoint of the two fingers) under that anchor.
-export function mapCamera(canvas, { draw, flat, hover, pick, fit, center }) {
-  const home = {
-    angle: 0.55,
-    pitch: 0.23,
-    x: 0,
-    y: 0,
-    zoom: 1,
-  };
-  const camera = { ...home, mode: "orbit" };
+export function mapCamera(
+  canvas,
+  { draw, flat, hover, pick, fit, center, onOrientation = () => {} },
+) {
+  const camera = { x: 0, y: 0, zoom: 1, mode: "orbit" };
+  let preset = "vertical",
+    layerCount = 1,
+    freeAxes = null,
+    fittedAxes = null;
   const pointers = new Map();
   let gesture = null;
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -32,9 +70,34 @@ export function mapCamera(canvas, { draw, flat, hover, pick, fit, center }) {
   function scale(factor, anchor = middle()) {
     zoomBetween(factor, anchor, anchor);
   }
-  function orbit(dx, dy) {
-    camera.angle += dx * 0.008;
-    camera.pitch = clamp(camera.pitch + dy * 0.005, 0.055, 1.35);
+  function turn(axis, angle) {
+    const first = !freeAxes;
+    freeAxes = rotateAxes(
+      freeAxes ?? stackAxes(preset, layerCount),
+      axis,
+      angle,
+    );
+    if (first) onOrientation("free");
+  }
+  function trackball(pos) {
+    const origin = middle(),
+      radius = Math.max(
+        1,
+        Math.min(canvas.clientWidth, canvas.clientHeight) * 0.41,
+      );
+    const x = (pos.x - origin.x) / radius,
+      y = (pos.y - origin.y) / radius;
+    const r = Math.hypot(x, y);
+    return r >= 1 ? [x / r, y / r, 0] : [x, y, Math.sqrt(1 - r * r)];
+  }
+  function orbit(from, to) {
+    const a = trackball(from),
+      b = trackball(to),
+      axis = cross(a, b);
+    const sine = Math.hypot(...axis),
+      cosine = dot(a, b);
+    if (sine > 1e-10) turn(axis, Math.atan2(sine, cosine));
+    else if (cosine < 0) turn([0, 0, 1], Math.PI); // diametrically opposite rim points
   }
   function pair() {
     const [a, b] = pointers.values();
@@ -105,7 +168,7 @@ export function mapCamera(canvas, { draw, flat, hover, pick, fit, center }) {
       if (gesture.pan) {
         camera.x += pos.x - prev.x;
         camera.y += pos.y - prev.y;
-      } else orbit(pos.x - prev.x, pos.y - prev.y);
+      } else orbit(prev, pos);
       draw();
     }
     canvas.classList.add("dragging");
@@ -127,6 +190,7 @@ export function mapCamera(canvas, { draw, flat, hover, pick, fit, center }) {
   canvas.oncontextmenu = (event) => event.preventDefault();
   canvas.ondblclick = center;
   canvas.onkeydown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const dirs = {
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0],
@@ -138,7 +202,13 @@ export function mapCamera(canvas, { draw, flat, hover, pick, fit, center }) {
       if (flat() || camera.mode === "pan" || event.shiftKey) {
         camera.x += dx * 32;
         camera.y += dy * 32;
-      } else orbit(dx * 16, dy * 14);
+      } else turn([-dy, dx, 0], Math.PI / 12);
+      draw();
+    } else if (!flat() && ["q", "e"].includes(event.key.toLowerCase())) {
+      turn(
+        [0, 0, 1],
+        ((event.key.toLowerCase() === "q" ? -1 : 1) * Math.PI) / 12,
+      );
       draw();
     } else if (["+", "=", "-"].includes(event.key))
       scale(event.key === "-" ? 0.8 : 1.25);
@@ -149,11 +219,24 @@ export function mapCamera(canvas, { draw, flat, hover, pick, fit, center }) {
   };
   return Object.assign(camera, {
     scale,
+    view(count) {
+      layerCount = count;
+      const home = stackAxes(preset, count);
+      return { axes: freeAxes ?? home, frame: fittedAxes ?? home };
+    },
+    setOrientation(value) {
+      preset = value;
+      freeAxes = null;
+      camera.reset();
+      onOrientation(value);
+      draw();
+    },
     centerOn(pos) {
       zoomBetween(Math.max(1, 2.4 / camera.zoom), pos, middle());
     },
     reset() {
-      Object.assign(camera, home);
+      fittedAxes = freeAxes;
+      Object.assign(camera, { x: 0, y: 0, zoom: 1 });
     },
   });
 }

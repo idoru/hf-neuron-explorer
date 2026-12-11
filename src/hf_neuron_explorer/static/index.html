@@ -63,6 +63,14 @@
             <div id="tip" hidden></div>
           </div>
           <div class="mapControls" role="group" aria-label="Layer map controls">
+            <label id="stackControl" hidden
+              >Stack
+              <select id="stackView" aria-label="Stack orientation">
+                <option value="vertical">Top to bottom</option>
+                <option value="horizontal">Left to right</option>
+                <option value="free" disabled>Free orbit</option>
+              </select>
+            </label>
             <label id="dragControl" hidden
               >Drag
               <select id="dragMode">

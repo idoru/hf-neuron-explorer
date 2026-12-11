@@ -545,9 +545,9 @@ async function start() {
     $("spacing").disabled = visibleLayers < 2;
     $("mapHelp").textContent = edge
       ? "The ring marks the destination. Click either endpoint label to follow it."
-      : +focus.value >= 0
+      : +focus.value >= 0 || $("dragMode").value === "pan"
         ? "Drag to pan. Scroll or pinch to zoom."
-        : "Scroll or pinch to zoom. Click a line to isolate its endpoints.";
+        : "Drag near the center to tilt or around the rim to roll. Click a line to inspect it.";
   }
   function inspect(edge) {
     inspectLink.value = String(displayedEdges.indexOf(edge));
@@ -593,6 +593,9 @@ async function start() {
     },
     inspect,
     fitMap,
+    (value) => {
+      $("stackView").value = value;
+    },
   );
   inspectLink.onchange = () =>
     inspect(displayedEdges[+inspectLink.value] || null);
@@ -631,7 +634,10 @@ async function start() {
     focus.value = String(id);
     resetSpacingControl();
     map.focus(id);
-    $("dragControl").hidden = $("spacingControl").hidden = id >= 0;
+    $("stackControl").hidden =
+      $("dragControl").hidden =
+      $("spacingControl").hidden =
+        id >= 0;
     hover(null);
     if (runs.has(id)) {
       $("coverage").textContent =
@@ -891,7 +897,14 @@ async function start() {
   $("out").onclick = () => map.scale(0.8);
   $("centerNeuron").onclick = () => map.centerSelected();
   $("reset").onclick = fitMap;
-  $("dragMode").onchange = () => map.setDragMode($("dragMode").value);
+  $("stackView").onchange = () => {
+    map.setOrientation($("stackView").value);
+    hover(null);
+  };
+  $("dragMode").onchange = () => {
+    map.setDragMode($("dragMode").value);
+    mapHelp(displayedEdges[+inspectLink.value]);
+  };
   $("spacing").oninput = () => {
     const value = +$("spacing").value;
     $("spacingValue").value = value + "×";
@@ -1070,6 +1083,7 @@ async function start() {
       }
     }
   };
+  if (params.get("stack") === "horizontal") map.setOrientation("horizontal");
   viewLayer(runs.size > 1 ? LINKED_LAYERS : layer);
   const pending = [bench.ready().catch(error), pick(layer, n)];
   if (published_atlas || primary.indexed_layout) {
