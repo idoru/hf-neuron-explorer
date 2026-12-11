@@ -53,14 +53,15 @@ The **Sweep study** menu switches between targeted and exhaustive experiments on
 
 Open **Compare layer sweeps** to see how many sampled neurons in each layer exceeded the 95th percentile of its own random controls. Click the top neuron in a row to read that sampled neuron's rollouts, including on layers that also have a larger or targeted experiment. The **matched depth** study uses the sampled run at every layer. Each percentage on the Spark survey represents eight measured neurons and eight controls.
 
-For private tailnet access, keep the explorer running on loopback and use Tailscale Serve. The following commands print the tailnet HTTPS URLs for explorers already running on ports 8791 and 8792. The Serve routes run in the background. [Tailscale Serve documentation](https://tailscale.com/docs/reference/tailscale-cli/serve)
+For private tailnet access, keep the explorers running on loopback and use Tailscale Serve. The following commands configure the three background tailnet HTTPS routes. [Tailscale Serve documentation](https://tailscale.com/docs/reference/tailscale-cli/serve)
 
 ```bash
 sudo tailscale serve --bg --https=443 http://127.0.0.1:8791
 sudo tailscale serve --bg --https=8443 http://127.0.0.1:8792
+sudo tailscale serve --bg --https=10000 http://127.0.0.1:8793
 ```
 
-The deployed Spark runs the two loopback servers as user services. Check them with `systemctl --user status hfne@persona hfne@full`. The [unit template](deploy/hfne@.service) uses the checkout at `~/src/hf-neuron-explorer` and reads `runs/serve-INSTANCE.env`. Set `DATABASE` to the primary SQLite file, `OPTIONS` to the extra run, atlas and port arguments, and `PATH` to include the installed Claude CLI. Link the template with `systemctl --user link "$PWD/deploy/hfne@.service"`, then enable a configured instance with `systemctl --user enable --now hfne@persona`.
+The deployed Spark runs three loopback services. Check them with `systemctl --user status hfne@persona hfne@full hfne@gne`. The unit uses the checkout at `~/src/hf-neuron-explorer` and reads `runs/serve-INSTANCE.env`. Set `DATABASE` to the primary SQLite file, `OPTIONS` to the extra run, atlas and port arguments, and `PATH` to include the installed Claude CLI. Link the template with `systemctl --user link "$PWD/deploy/hfne@.service"`, then enable a configured instance with `systemctl --user enable --now hfne@persona`. The Spark has user lingering enabled so the enabled services start at boot and survive logout. To select that behavior on another machine, run `sudo loginctl enable-linger "$USER"`. [Unit template](deploy/hfne@.service)
 
 A full layer uses the same command with `--neurons all`. This example schedules 94,724 rollouts. See the [Spark measurements](VERIFICATION.md) for timing and scope.
 
