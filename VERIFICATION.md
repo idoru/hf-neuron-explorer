@@ -53,6 +53,17 @@ Qwen2.5-Instruct ships a repetition penalty of 1.1. A preliminary run inherited 
 
 On the GB10, the default whole-block Qwen3.5 GDN prefill produced different argmax tokens for three of four prompts when compared to single-request execution. We excluded those exploratory rollouts. The shipped loader selects the batch-aware FLA chunked prefill, recurrent decode and gated norm through Transformers' `KernelConfig`, with `use_kernels=True`. All four unsteered argmax tokens then agreed, and the largest single-versus-batch KL was 0.0021 nats. The checkpoint regression also checks mixed prompts **and** mixed per-row steering vectors. [GB10 whole-block kernel](https://huggingface.co/kernels/Atlas-Inference/gdn/tree/7f064fcd95d78738918f1f52894699e6566249c3) · [FLA kernels](https://huggingface.co/kernels/kernels-community/fla/tree/6f22fa6565bb05e19b2930dbf2ff98b2fb6e62e5)
 
+We tested whether batching also changes the scale of an intervention. Lyra's original HF calibration and the Spark sampler produced identical inputs from pinned FineWeb-Edu and UltraChat revisions. Each column below measures the median post-block residual norm at the same 212,784 noninitial positions in 208 windows of 1,024 tokens. The first two columns use Lyra's `neuron_stats.py` on this Spark, changing only the number of windows per forward pass. [Original calibration](https://github.com/lyramakesmusic/neuron-explorer/blob/7ec363d2d9686802a1b4aa7c6d8a2627b1759159/sweep/neuron_stats.py)
+
+| Layer | Lyra HF, batch 1 | Lyra HF, batch 16 | Explorer FLA, batch 16 |
+|---:|---:|---:|---:|
+| 4 | 5.4465 | 5.3215 | 5.4467 |
+| 9 | 8.2519 | 7.8444 | 8.2524 |
+| 13 | 9.6444 | 9.1172 | 9.6447 |
+| 17 | 12.0118 | 11.4631 | 12.0124 |
+
+Lyra's original HF code at batch 16 lowered the medians by **2.30–5.47%** relative to its own single-window result on this machine. The explorer at batch 16 stayed within **0.006%** of those single-window values. At a fixed relative dose, the injected vector's norm scales directly with this median. The HF–vLLM and HF–gne comparisons above supplied identical medians to both engines, so this calibration effect cannot explain the rollout differences in those experiments. The receipts are `reference/depth-window-check.json`, `reference/depth-original-quantiles.json`, `reference/depth-original-single.json` and `reference/depth-native-batch16.json` under `runs/verification/`.
+
 ## Full-layer execution
 
 The exhaustive Qwen3.5-4B L22 pass finished in **26 min 30 s including startup**, using batches of 256 and an **eight-token** cap. It committed **94,724 rollouts**: 92,160 neuron conditions, 2,560 control conditions and four baselines. After loading, throughput averaged 499.8 generated tokens/s. The run stored 757,535 generated tokens in a 63.2 MiB SQLite file. We checked all ten conditions for every neuron and control, validated every token trace, and loaded all 9,216 ranked neurons in Chromium.
