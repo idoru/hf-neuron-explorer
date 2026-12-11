@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import zlib
+from collections import Counter
 from contextlib import closing
 from pathlib import Path
 
@@ -15,6 +17,22 @@ def ranks(values):
     """Average one-based descending ranks across ties."""
     _, inverse, counts = np.unique(-values, return_inverse=True, return_counts=True)
     return (np.cumsum(counts) - (counts - 1) / 2)[inverse]
+
+
+def shared_prefixes(short, long):
+    """Count exact short-run token prefixes separately for neurons, controls and baselines."""
+    query = "select kind,neuron,prompt,dose,trace from rollouts order by kind,neuron,prompt,dose"
+    counts = {}
+    for a, b in zip(short.db.execute(query), long.db.execute(query), strict=True):
+        if a[:4] != b[:4]:
+            raise ValueError("The two runs contain different prompt/dose conditions")
+        head, full = (
+            json.loads(zlib.decompress(row[4]))["token_ids"] for row in (a, b)
+        )
+        group = counts.setdefault(a[0], Counter())
+        group["rollouts"] += 1
+        group["exact_short_prefix"] += int(head == full[: len(head)])
+    return counts
 
 
 def compare(short, long, inspect):
@@ -48,6 +66,7 @@ def compare(short, long, inspect):
                 raise ValueError("Finish ranking both experiments")
             arrays.append(ranks(np.asarray([lookup[n] for n in ids])))
             leaders.append([row["neuron"] for row in rows])
+        prefixes = shared_prefixes(a, b)
     scores = (
         float(np.corrcoef(*arrays)[0, 1]) if all(np.ptp(it) for it in arrays) else None
     )
@@ -57,6 +76,7 @@ def compare(short, long, inspect):
         "layer": first["layer"],
         "neurons": len(ids),
         "spearman": scores,
+        "prefixes": prefixes,
         "top_overlap": {
             k: len(set(leaders[0][:k]) & set(leaders[1][:k]))
             for k in (1, 5, 10, 50, 100)

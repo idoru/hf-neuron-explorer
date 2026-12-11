@@ -130,7 +130,7 @@ uv run hfne-corpus runs/verification/lyra.db runs/atlas/qwen35-4b/finefineweb
 
 The depth report reranks equally sized pools and reports the share above the controls' 95th percentile, along with per-dose distinct four-grams, length caps and log probabilities. Word shift includes common baseline words and uses leave-one-out means for controls. Shard merging checks the experiment settings and every overlapping rollout before publishing the merged database. The corpus builder resumes at completed domain boundaries. The UI discovers finished layer databases in `--depth-dir` and offers to load the new layers.
 
-Use `uv run python scripts/check_study.py --embeddings runs/depth/L*.db` to check every saved condition, output trace and UMAP row ID. `--corpus PATH` checks the completed corpus against its pinned samples. `scripts/compare_caps.py SHORT.db LONG.db` measures Spearman correlation and top-neuron overlap for two otherwise matched sweeps.
+Use `uv run python scripts/check_study.py --embeddings runs/depth/L*.db` to check every saved condition, output trace and UMAP row ID. `--corpus PATH` checks the completed corpus against its pinned samples. `scripts/compare_caps.py SHORT.db LONG.db` measures Spearman correlation, top-neuron overlap and exact short-run token prefixes for two otherwise matched sweeps.
 
 Build local measurement artifacts directly from a saved sweep's checkpoint and prompt IDs.
 
