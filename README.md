@@ -249,4 +249,6 @@ For the direct vLLM run, export the HF write matrix and calibration with `uv run
 
 To repeat the lens comparison, run `uv run python scripts/lens_overlap.py lyra runs/qwen35-selection.db PATH/TO/steer_index.npz` or `uv run python scripts/lens_overlap.py gne runs/gne.db PATH/TO/steer_L15.npz`. The latter reads gne's exact contexts and calibration from the NPZ.
 
+To repeat the four-dose identity study, add `--design examples/identity-doses.json` to the four-neuron HF command and choose a new database. In the reference fork's Python environment run `scripts/lyra_design.py --checkout PATH/TO/neuron-explorer --conditions examples/identity-doses.json --preset-name identity` followed by the original model, stats, neuron, control and output arguments shown above. The wrapper supplies the same prompt/dose pairs to Lyra's generation code. Rank the resulting JSONL with the original ranker and attach its texts with `scripts/compare.py`.
+
 </details>
