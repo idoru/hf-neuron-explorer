@@ -664,7 +664,7 @@ export function workbench({
         map.colors(null);
         map.highlight([]);
         get("mapLegend").textContent =
-          "Lighter green = higher mass · Gray = unscored";
+          "Lighter green = higher mass within a layer · Gray = unscored";
       }
     },
   };

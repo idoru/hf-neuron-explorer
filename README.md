@@ -28,7 +28,7 @@ uv run hfne sweep --model Qwen/Qwen3.5-4B \
 uv run hfne serve runs/qwen35-selection.db
 ```
 
-Open [the local explorer](http://127.0.0.1:8791). A single sweep opens on its measured layer. Lighter green indicates higher word-cluster mass, and gray marks neurons without a score. Click a ranked row to compare its saved rollouts and token traces. **Trace selected neuron** opens a cross-layer graph. Live lenses and three-column steered chat work on any layer. Dose and neuron changes start a fresh conversation.
+Open [the local explorer](http://127.0.0.1:8791). A single sweep opens on its measured layer. Lighter green indicates higher word-cluster mass within that layer. Its brightest measured neuron sets the scale. Gray marks neurons without a score. Use **Compare layer sweeps** to compare each layer's sample with its own random controls. Click a ranked row to compare its saved rollouts and token traces. **Trace selected neuron** opens a cross-layer graph. Live lenses and three-column steered chat work on any layer. Dose and neuron changes start a fresh conversation.
 
 ### Reading the Spark map
 

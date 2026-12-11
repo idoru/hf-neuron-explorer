@@ -90,8 +90,8 @@ const zh = {
   "3 hops": "三跳",
   "Trace selected neuron": "追踪所选神经元",
   "Reset view": "重置视图",
-  "Lighter green = higher mass · Gray = unscored":
-    "浅绿色表示较高的词群分数，灰色表示未评分",
+  "Lighter green = higher mass within a layer · Gray = unscored":
+    "同一层中，绿色越浅表示词簇分数越高，灰色表示未评分",
   "Positive link": "正连接",
   "Negative link": "负连接",
   "Click an endpoint to follow it": "点击端点可继续追踪",
