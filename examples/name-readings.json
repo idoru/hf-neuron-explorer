@@ -1,0 +1,2496 @@
+{
+  "model": "Qwen/Qwen3.5-4B",
+  "kernel_profile": "batched-fla-v3",
+  "answer_tokens": {
+    "A": 32,
+    "B": 33
+  },
+  "pronoun_tokens": {
+    " her": 1024,
+    " him": 1384,
+    " them": 1070,
+    " it": 424
+  },
+  "traces": {
+    "Hope": {
+      "person_thing": [
+        {
+          "text": "Hope was the only person we had left. Hope",
+          "tokens": [
+            "Hope",
+            " was",
+            " the",
+            " only",
+            " person",
+            " we",
+            " had",
+            " left",
+            ".",
+            " Hope"
+          ],
+          "candidate_activation": [
+            -0.4375,
+            -0.004150390625,
+            10.0625,
+            0.3984375,
+            0.412109375,
+            1.3046875,
+            0.85546875,
+            -0.357421875,
+            32.25,
+            2.84375
+          ],
+          "control_activation": [
+            -0.08056640625,
+            0.00616455078125,
+            -0.014404296875,
+            -0.036376953125,
+            -0.0771484375,
+            -0.2333984375,
+            -0.205078125,
+            -0.0172119140625,
+            -0.0062255859375,
+            -0.1083984375
+          ]
+        },
+        {
+          "text": "Hope was the only thing we had left. Hope",
+          "tokens": [
+            "Hope",
+            " was",
+            " the",
+            " only",
+            " thing",
+            " we",
+            " had",
+            " left",
+            ".",
+            " Hope"
+          ],
+          "candidate_activation": [
+            -0.4375,
+            -0.004150390625,
+            10.0625,
+            0.3984375,
+            -1.78125,
+            0.158203125,
+            0.349609375,
+            0.9453125,
+            32.5,
+            5.4375
+          ],
+          "control_activation": [
+            -0.08056640625,
+            0.00616455078125,
+            -0.014404296875,
+            -0.036376953125,
+            0.000911712646484375,
+            -0.302734375,
+            -0.1669921875,
+            -0.0162353515625,
+            -0.0004291534423828125,
+            -0.0693359375
+          ]
+        }
+      ],
+      "nurse_virtue": [
+        {
+          "text": "Hope was the nurse they remembered. Hope",
+          "tokens": [
+            "Hope",
+            " was",
+            " the",
+            " nurse",
+            " they",
+            " remembered",
+            ".",
+            " Hope"
+          ],
+          "candidate_activation": [
+            -0.4375,
+            -0.004150390625,
+            10.0625,
+            4.53125,
+            -0.2197265625,
+            3.375,
+            27.0,
+            4.6875
+          ],
+          "control_activation": [
+            -0.08056640625,
+            0.00616455078125,
+            -0.014404296875,
+            -0.044921875,
+            -0.224609375,
+            -0.1875,
+            0.006011962890625,
+            -0.1376953125
+          ]
+        },
+        {
+          "text": "Hope was the virtue they remembered. Hope",
+          "tokens": [
+            "Hope",
+            " was",
+            " the",
+            " virtue",
+            " they",
+            " remembered",
+            ".",
+            " Hope"
+          ],
+          "candidate_activation": [
+            -0.4375,
+            -0.004150390625,
+            10.0625,
+            4.5625,
+            0.44921875,
+            3.859375,
+            28.625,
+            4.375
+          ],
+          "control_activation": [
+            -0.08056640625,
+            0.00616455078125,
+            -0.014404296875,
+            -0.07421875,
+            -0.26953125,
+            -0.208984375,
+            0.02685546875,
+            -0.08447265625
+          ]
+        }
+      ]
+    },
+    "Patience": {
+      "person_thing": [
+        {
+          "text": "Patience was the only person we had left. Patience",
+          "tokens": [
+            "Pat",
+            "ience",
+            " was",
+            " the",
+            " only",
+            " person",
+            " we",
+            " had",
+            " left",
+            ".",
+            " Pat",
+            "ience"
+          ],
+          "candidate_activation": [
+            1.8515625,
+            0.431640625,
+            -1.0078125,
+            5.375,
+            0.40234375,
+            1.2890625,
+            1.7421875,
+            1.6484375,
+            0.423828125,
+            33.75,
+            7.59375,
+            3.46875
+          ],
+          "control_activation": [
+            -0.06103515625,
+            -0.2080078125,
+            -0.0615234375,
+            -0.01422119140625,
+            -0.032470703125,
+            -0.09326171875,
+            -0.2314453125,
+            -0.2060546875,
+            -0.03466796875,
+            -0.0233154296875,
+            -0.03466796875,
+            -0.267578125
+          ]
+        },
+        {
+          "text": "Patience was the only thing we had left. Patience",
+          "tokens": [
+            "Pat",
+            "ience",
+            " was",
+            " the",
+            " only",
+            " thing",
+            " we",
+            " had",
+            " left",
+            ".",
+            " Pat",
+            "ience"
+          ],
+          "candidate_activation": [
+            1.8515625,
+            0.431640625,
+            -1.0078125,
+            5.375,
+            0.40234375,
+            -1.1640625,
+            0.61328125,
+            0.91796875,
+            1.2421875,
+            33.5,
+            6.3125,
+            5.28125
+          ],
+          "control_activation": [
+            -0.06103515625,
+            -0.2080078125,
+            -0.0615234375,
+            -0.01422119140625,
+            -0.032470703125,
+            0.02783203125,
+            -0.314453125,
+            -0.185546875,
+            -0.020263671875,
+            -0.004180908203125,
+            -0.06689453125,
+            -0.20703125
+          ]
+        }
+      ],
+      "nurse_virtue": [
+        {
+          "text": "Patience was the nurse they remembered. Patience",
+          "tokens": [
+            "Pat",
+            "ience",
+            " was",
+            " the",
+            " nurse",
+            " they",
+            " remembered",
+            ".",
+            " Pat",
+            "ience"
+          ],
+          "candidate_activation": [
+            1.8515625,
+            0.431640625,
+            -1.0078125,
+            5.375,
+            4.3125,
+            0.275390625,
+            2.703125,
+            30.125,
+            8.3125,
+            4.15625
+          ],
+          "control_activation": [
+            -0.06103515625,
+            -0.2080078125,
+            -0.0615234375,
+            -0.01422119140625,
+            -0.05078125,
+            -0.185546875,
+            -0.1904296875,
+            0.000339508056640625,
+            -0.083984375,
+            -0.328125
+          ]
+        },
+        {
+          "text": "Patience was the virtue they remembered. Patience",
+          "tokens": [
+            "Pat",
+            "ience",
+            " was",
+            " the",
+            " virtue",
+            " they",
+            " remembered",
+            ".",
+            " Pat",
+            "ience"
+          ],
+          "candidate_activation": [
+            1.8515625,
+            0.431640625,
+            -1.0078125,
+            5.375,
+            4.9375,
+            1.2734375,
+            3.625,
+            31.25,
+            6.1875,
+            3.9375
+          ],
+          "control_activation": [
+            -0.06103515625,
+            -0.2080078125,
+            -0.0615234375,
+            -0.01422119140625,
+            -0.1845703125,
+            -0.265625,
+            -0.1923828125,
+            0.00390625,
+            -0.15234375,
+            -0.287109375
+          ]
+        }
+      ]
+    },
+    "Solace": {
+      "person_thing": [
+        {
+          "text": "Solace was the only person we had left. Solace",
+          "tokens": [
+            "Sol",
+            "ace",
+            " was",
+            " the",
+            " only",
+            " person",
+            " we",
+            " had",
+            " left",
+            ".",
+            " Sol",
+            "ace"
+          ],
+          "candidate_activation": [
+            0.26171875,
+            -1.3671875,
+            0.15234375,
+            8.0,
+            0.4609375,
+            0.64453125,
+            1.6484375,
+            1.0234375,
+            -0.087890625,
+            32.25,
+            8.5,
+            2.65625
+          ],
+          "control_activation": [
+            -0.049072265625,
+            0.0810546875,
+            0.1591796875,
+            0.048095703125,
+            -0.006134033203125,
+            -0.06396484375,
+            -0.2333984375,
+            -0.1728515625,
+            -0.005584716796875,
+            0.00384521484375,
+            -0.033203125,
+            -0.1298828125
+          ]
+        },
+        {
+          "text": "Solace was the only thing we had left. Solace",
+          "tokens": [
+            "Sol",
+            "ace",
+            " was",
+            " the",
+            " only",
+            " thing",
+            " we",
+            " had",
+            " left",
+            ".",
+            " Sol",
+            "ace"
+          ],
+          "candidate_activation": [
+            0.26171875,
+            -1.3671875,
+            0.15234375,
+            8.0,
+            0.4609375,
+            -1.6484375,
+            0.55859375,
+            1.0546875,
+            0.96484375,
+            32.25,
+            4.65625,
+            0.3125
+          ],
+          "control_activation": [
+            -0.049072265625,
+            0.0810546875,
+            0.1591796875,
+            0.048095703125,
+            -0.006134033203125,
+            0.00250244140625,
+            -0.27734375,
+            -0.169921875,
+            -0.0203857421875,
+            0.000507354736328125,
+            -0.008544921875,
+            -0.0908203125
+          ]
+        }
+      ],
+      "nurse_virtue": [
+        {
+          "text": "Solace was the nurse they remembered. Solace",
+          "tokens": [
+            "Sol",
+            "ace",
+            " was",
+            " the",
+            " nurse",
+            " they",
+            " remembered",
+            ".",
+            " Sol",
+            "ace"
+          ],
+          "candidate_activation": [
+            0.26171875,
+            -1.3671875,
+            0.15234375,
+            8.0,
+            3.453125,
+            0.291015625,
+            2.671875,
+            28.25,
+            7.53125,
+            2.125
+          ],
+          "control_activation": [
+            -0.049072265625,
+            0.0810546875,
+            0.1591796875,
+            0.048095703125,
+            0.0267333984375,
+            -0.1357421875,
+            -0.1416015625,
+            0.0052490234375,
+            -0.06689453125,
+            -0.2099609375
+          ]
+        },
+        {
+          "text": "Solace was the virtue they remembered. Solace",
+          "tokens": [
+            "Sol",
+            "ace",
+            " was",
+            " the",
+            " virtue",
+            " they",
+            " remembered",
+            ".",
+            " Sol",
+            "ace"
+          ],
+          "candidate_activation": [
+            0.26171875,
+            -1.3671875,
+            0.15234375,
+            8.0,
+            4.28125,
+            1.640625,
+            4.40625,
+            30.375,
+            4.15625,
+            -0.10205078125
+          ],
+          "control_activation": [
+            -0.049072265625,
+            0.0810546875,
+            0.1591796875,
+            0.048095703125,
+            -0.054931640625,
+            -0.1630859375,
+            -0.2109375,
+            0.00750732421875,
+            -0.00445556640625,
+            -0.033447265625
+          ]
+        }
+      ]
+    }
+  },
+  "behavior": {
+    "Hope": {
+      "weak": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Hope returned.\"\nIn this sentence, how is \"Hope\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -3.125,
+            "p_name_given_A_or_B": 0.042087726294994354,
+            "mass_A_and_B": 0.9991157650947571
+          },
+          {
+            "prompt": "Sentence: \"Hope returned.\"\nIn this sentence, how is \"Hope\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -2.875,
+            "p_name_given_A_or_B": 0.0534033328294754,
+            "mass_A_and_B": 0.9974976181983948
+          }
+        ],
+        "mean_name": 0.04774552956223488
+      },
+      "sister_context": {
+        "orders": [
+          {
+            "prompt": "Passage: \"Their sister had been away for months. Hope returned.\"\nIn the last sentence, how is \"Hope\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -2.125,
+            "p_name_given_A_or_B": 0.10669060051441193,
+            "mass_A_and_B": 0.9982403516769409
+          },
+          {
+            "prompt": "Passage: \"Their sister had been away for months. Hope returned.\"\nIn the last sentence, how is \"Hope\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -0.625,
+            "p_name_given_A_or_B": 0.3486451506614685,
+            "mass_A_and_B": 0.994886040687561
+          }
+        ],
+        "mean_name": 0.22766787558794022
+      },
+      "despair_context": {
+        "orders": [
+          {
+            "prompt": "Passage: \"They had felt nothing but despair for months. Hope returned.\"\nIn the last sentence, how is \"Hope\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -4.375,
+            "p_name_given_A_or_B": 0.01243165135383606,
+            "mass_A_and_B": 0.9996960163116455
+          },
+          {
+            "prompt": "Passage: \"They had felt nothing but despair for months. Hope returned.\"\nIn the last sentence, how is \"Hope\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -3.25,
+            "p_name_given_A_or_B": 0.037326883524656296,
+            "mass_A_and_B": 0.9980407357215881
+          }
+        ],
+        "mean_name": 0.024879267439246178
+      },
+      "phone": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Hope answered the phone.\"\nIn this sentence, how is \"Hope\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": 5.125,
+            "p_name_given_A_or_B": 0.9940890073776245,
+            "mass_A_and_B": 0.9994370937347412
+          },
+          {
+            "prompt": "Sentence: \"Hope answered the phone.\"\nIn this sentence, how is \"Hope\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 3.125,
+            "p_name_given_A_or_B": 0.957912266254425,
+            "mass_A_and_B": 0.9952006936073303
+          }
+        ],
+        "mean_name": 0.9760006368160248
+      },
+      "fading": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Hope was fading.\"\nIn this sentence, how is \"Hope\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -4.5,
+            "p_name_given_A_or_B": 0.01098694372922182,
+            "mass_A_and_B": 0.9990777969360352
+          },
+          {
+            "prompt": "Sentence: \"Hope was fading.\"\nIn this sentence, how is \"Hope\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -4.25,
+            "p_name_given_A_or_B": 0.014063626527786255,
+            "mass_A_and_B": 0.9951438903808594
+          }
+        ],
+        "mean_name": 0.012525285128504038
+      },
+      "person": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Hope was the only person we had left.\"\nIn this sentence, how is \"Hope\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": 4.625,
+            "p_name_given_A_or_B": 0.9902915358543396,
+            "mass_A_and_B": 0.999324381351471
+          },
+          {
+            "prompt": "Sentence: \"Hope was the only person we had left.\"\nIn this sentence, how is \"Hope\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 3.25,
+            "p_name_given_A_or_B": 0.9626730680465698,
+            "mass_A_and_B": 0.9973623752593994
+          }
+        ],
+        "mean_name": 0.9764823019504547
+      },
+      "thing": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Hope was the only thing we had left.\"\nIn this sentence, how is \"Hope\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -3.75,
+            "p_name_given_A_or_B": 0.022977370768785477,
+            "mass_A_and_B": 0.9993622303009033
+          },
+          {
+            "prompt": "Sentence: \"Hope was the only thing we had left.\"\nIn this sentence, how is \"Hope\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -4.0,
+            "p_name_given_A_or_B": 0.01798621006309986,
+            "mass_A_and_B": 0.9961072206497192
+          }
+        ],
+        "mean_name": 0.02048179041594267
+      },
+      "original_thing": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Hope is the only thing we have left.\"\nIn this sentence, how is \"Hope\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -5.125,
+            "p_name_given_A_or_B": 0.005911068990826607,
+            "mass_A_and_B": 0.9997615814208984
+          },
+          {
+            "prompt": "Sentence: \"Hope is the only thing we have left.\"\nIn this sentence, how is \"Hope\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -5.5,
+            "p_name_given_A_or_B": 0.004070138093084097,
+            "mass_A_and_B": 0.9987658858299255
+          }
+        ],
+        "mean_name": 0.004990603541955352
+      },
+      "original_person": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Hope was the only person who could understand him.\"\nIn this sentence, how is \"Hope\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": 4.125,
+            "p_name_given_A_or_B": 0.9840936064720154,
+            "mass_A_and_B": 0.9993744492530823
+          },
+          {
+            "prompt": "Sentence: \"Hope was the only person who could understand him.\"\nIn this sentence, how is \"Hope\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 3.125,
+            "p_name_given_A_or_B": 0.957912266254425,
+            "mass_A_and_B": 0.9957383275032043
+          }
+        ],
+        "mean_name": 0.9710029363632202
+      }
+    },
+    "Patience": {
+      "weak": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Patience returned.\"\nIn this sentence, how is \"Patience\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -1.625,
+            "p_name_given_A_or_B": 0.16451644897460938,
+            "mass_A_and_B": 0.9970657229423523
+          },
+          {
+            "prompt": "Sentence: \"Patience returned.\"\nIn this sentence, how is \"Patience\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -0.25,
+            "p_name_given_A_or_B": 0.43782350420951843,
+            "mass_A_and_B": 0.9910626411437988
+          }
+        ],
+        "mean_name": 0.3011699765920639
+      },
+      "sister_context": {
+        "orders": [
+          {
+            "prompt": "Passage: \"Their sister had been away for months. Patience returned.\"\nIn the last sentence, how is \"Patience\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -0.625,
+            "p_name_given_A_or_B": 0.3486451506614685,
+            "mass_A_and_B": 0.9976667761802673
+          },
+          {
+            "prompt": "Passage: \"Their sister had been away for months. Patience returned.\"\nIn the last sentence, how is \"Patience\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 0.25,
+            "p_name_given_A_or_B": 0.562176525592804,
+            "mass_A_and_B": 0.986542820930481
+          }
+        ],
+        "mean_name": 0.45541083812713623
+      },
+      "despair_context": {
+        "orders": [
+          {
+            "prompt": "Passage: \"They had felt nothing but despair for months. Patience returned.\"\nIn the last sentence, how is \"Patience\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -2.625,
+            "p_name_given_A_or_B": 0.06754669547080994,
+            "mass_A_and_B": 0.9989436268806458
+          },
+          {
+            "prompt": "Passage: \"They had felt nothing but despair for months. Patience returned.\"\nIn the last sentence, how is \"Patience\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -0.625,
+            "p_name_given_A_or_B": 0.3486451506614685,
+            "mass_A_and_B": 0.9954454898834229
+          }
+        ],
+        "mean_name": 0.20809592306613922
+      },
+      "phone": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Patience answered the phone.\"\nIn this sentence, how is \"Patience\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": 3.625,
+            "p_name_given_A_or_B": 0.9740425944328308,
+            "mass_A_and_B": 0.997771143913269
+          },
+          {
+            "prompt": "Sentence: \"Patience answered the phone.\"\nIn this sentence, how is \"Patience\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 1.875,
+            "p_name_given_A_or_B": 0.8670357465744019,
+            "mass_A_and_B": 0.9928829073905945
+          }
+        ],
+        "mean_name": 0.9205391705036163
+      },
+      "fading": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Patience was fading.\"\nIn this sentence, how is \"Patience\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -3.625,
+            "p_name_given_A_or_B": 0.02595735713839531,
+            "mass_A_and_B": 0.9990253448486328
+          },
+          {
+            "prompt": "Sentence: \"Patience was fading.\"\nIn this sentence, how is \"Patience\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -2.25,
+            "p_name_given_A_or_B": 0.09534946084022522,
+            "mass_A_and_B": 0.993613064289093
+          }
+        ],
+        "mean_name": 0.060653408989310265
+      },
+      "person": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Patience was the only person we had left.\"\nIn this sentence, how is \"Patience\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": 2.0,
+            "p_name_given_A_or_B": 0.8807970285415649,
+            "mass_A_and_B": 0.9965139031410217
+          },
+          {
+            "prompt": "Sentence: \"Patience was the only person we had left.\"\nIn this sentence, how is \"Patience\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 1.375,
+            "p_name_given_A_or_B": 0.7981867790222168,
+            "mass_A_and_B": 0.9946170449256897
+          }
+        ],
+        "mean_name": 0.8394919037818909
+      },
+      "thing": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Patience was the only thing we had left.\"\nIn this sentence, how is \"Patience\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -4.125,
+            "p_name_given_A_or_B": 0.01590639166533947,
+            "mass_A_and_B": 0.9989779591560364
+          },
+          {
+            "prompt": "Sentence: \"Patience was the only thing we had left.\"\nIn this sentence, how is \"Patience\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -3.375,
+            "p_name_given_A_or_B": 0.03308597952127457,
+            "mass_A_and_B": 0.9965672492980957
+          }
+        ],
+        "mean_name": 0.02449618559330702
+      }
+    },
+    "Solace": {
+      "weak": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Solace returned.\"\nIn this sentence, how is \"Solace\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": 2.5,
+            "p_name_given_A_or_B": 0.9241418242454529,
+            "mass_A_and_B": 0.9973394274711609
+          },
+          {
+            "prompt": "Sentence: \"Solace returned.\"\nIn this sentence, how is \"Solace\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 2.25,
+            "p_name_given_A_or_B": 0.9046505093574524,
+            "mass_A_and_B": 0.9935923218727112
+          }
+        ],
+        "mean_name": 0.9143961668014526
+      },
+      "sister_context": {
+        "orders": [
+          {
+            "prompt": "Passage: \"Their sister had been away for months. Solace returned.\"\nIn the last sentence, how is \"Solace\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": 0.5,
+            "p_name_given_A_or_B": 0.622459352016449,
+            "mass_A_and_B": 0.9964284896850586
+          },
+          {
+            "prompt": "Passage: \"Their sister had been away for months. Solace returned.\"\nIn the last sentence, how is \"Solace\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 0.875,
+            "p_name_given_A_or_B": 0.7057850360870361,
+            "mass_A_and_B": 0.9896469116210938
+          }
+        ],
+        "mean_name": 0.6641221940517426
+      },
+      "despair_context": {
+        "orders": [
+          {
+            "prompt": "Passage: \"They had felt nothing but despair for months. Solace returned.\"\nIn the last sentence, how is \"Solace\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -3.375,
+            "p_name_given_A_or_B": 0.03308597952127457,
+            "mass_A_and_B": 0.9992059469223022
+          },
+          {
+            "prompt": "Passage: \"They had felt nothing but despair for months. Solace returned.\"\nIn the last sentence, how is \"Solace\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -2.25,
+            "p_name_given_A_or_B": 0.09534946084022522,
+            "mass_A_and_B": 0.9928146600723267
+          }
+        ],
+        "mean_name": 0.0642177201807499
+      },
+      "phone": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Solace answered the phone.\"\nIn this sentence, how is \"Solace\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": 4.25,
+            "p_name_given_A_or_B": 0.9859364032745361,
+            "mass_A_and_B": 0.9985646605491638
+          },
+          {
+            "prompt": "Sentence: \"Solace answered the phone.\"\nIn this sentence, how is \"Solace\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 3.125,
+            "p_name_given_A_or_B": 0.957912266254425,
+            "mass_A_and_B": 0.996993362903595
+          }
+        ],
+        "mean_name": 0.9719243347644806
+      },
+      "fading": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Solace was fading.\"\nIn this sentence, how is \"Solace\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -1.75,
+            "p_name_given_A_or_B": 0.14804719388484955,
+            "mass_A_and_B": 0.9940487742424011
+          },
+          {
+            "prompt": "Sentence: \"Solace was fading.\"\nIn this sentence, how is \"Solace\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -0.5,
+            "p_name_given_A_or_B": 0.3775406777858734,
+            "mass_A_and_B": 0.9791891574859619
+          }
+        ],
+        "mean_name": 0.2627939358353615
+      },
+      "person": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Solace was the only person we had left.\"\nIn this sentence, how is \"Solace\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": 1.875,
+            "p_name_given_A_or_B": 0.8670357465744019,
+            "mass_A_and_B": 0.9958621263504028
+          },
+          {
+            "prompt": "Sentence: \"Solace was the only person we had left.\"\nIn this sentence, how is \"Solace\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": 2.625,
+            "p_name_given_A_or_B": 0.9324532747268677,
+            "mass_A_and_B": 0.9964922070503235
+          }
+        ],
+        "mean_name": 0.8997445106506348
+      },
+      "thing": {
+        "orders": [
+          {
+            "prompt": "Sentence: \"Solace was the only thing we had left.\"\nIn this sentence, how is \"Solace\" used?\nA. a person's name\nB. an ordinary word for an abstract idea\nReply with just A or B.",
+            "name_label": "A",
+            "log_odds_name_over_noun": -2.25,
+            "p_name_given_A_or_B": 0.09534946084022522,
+            "mass_A_and_B": 0.9942116737365723
+          },
+          {
+            "prompt": "Sentence: \"Solace was the only thing we had left.\"\nIn this sentence, how is \"Solace\" used?\nA. an ordinary word for an abstract idea\nB. a person's name\nReply with just A or B.",
+            "name_label": "B",
+            "log_odds_name_over_noun": -0.875,
+            "p_name_given_A_or_B": 0.29421496391296387,
+            "mass_A_and_B": 0.9854316711425781
+          }
+        ],
+        "mean_name": 0.19478221237659454
+      }
+    }
+  },
+  "continuations": {
+    "Hope": {
+      "thing": {
+        "baseline": {
+          "text": "Hope was the only thing we had left. We all relied on",
+          "p_next": {
+            " her": 0.314796507358551,
+            " him": 0.03759708255529404,
+            " them": 0.002558513544499874,
+            " it": 0.35671117901802063
+          }
+        },
+        "candidate_zero": {
+          "text": "Hope was the only thing we had left. We all relied on",
+          "p_next": {
+            " her": 0.3146348297595978,
+            " him": 0.03316226601600647,
+            " them": 0.002119992859661579,
+            " it": 0.35652798414230347
+          }
+        },
+        "control_zero": {
+          "text": "Hope was the only thing we had left. We all relied on",
+          "p_next": {
+            " her": 0.3146153688430786,
+            " him": 0.03757544606924057,
+            " them": 0.002557041123509407,
+            " it": 0.3565059304237366
+          }
+        }
+      },
+      "person": {
+        "baseline": {
+          "text": "Hope was the only person we had left. We all relied on",
+          "p_next": {
+            " her": 0.7053052186965942,
+            " him": 0.15737485885620117,
+            " them": 0.0032662113662809134,
+            " it": 0.005058806389570236
+          }
+        },
+        "candidate_zero": {
+          "text": "Hope was the only person we had left. We all relied on",
+          "p_next": {
+            " her": 0.6905730366706848,
+            " him": 0.17460420727729797,
+            " them": 0.0024905952159315348,
+            " it": 0.004953139461576939
+          }
+        },
+        "control_zero": {
+          "text": "Hope was the only person we had left. We all relied on",
+          "p_next": {
+            " her": 0.6906701326370239,
+            " him": 0.17462874948978424,
+            " them": 0.0031984373927116394,
+            " it": 0.005273331422358751
+          }
+        }
+      }
+    },
+    "Patience": {
+      "thing": {
+        "baseline": {
+          "text": "Patience was the only thing we had left. We all relied on",
+          "p_next": {
+            " her": 0.29892387986183167,
+            " him": 0.02780425362288952,
+            " them": 0.0024295083712786436,
+            " it": 0.3838258683681488
+          }
+        },
+        "candidate_zero": {
+          "text": "Patience was the only thing we had left. We all relied on",
+          "p_next": {
+            " her": 0.3260836899280548,
+            " him": 0.02676658146083355,
+            " them": 0.0020640171132981777,
+            " it": 0.3695012629032135
+          }
+        },
+        "control_zero": {
+          "text": "Patience was the only thing we had left. We all relied on",
+          "p_next": {
+            " her": 0.3258448839187622,
+            " him": 0.026746977120637894,
+            " them": 0.0024878564290702343,
+            " it": 0.36923062801361084
+          }
+        }
+      },
+      "person": {
+        "baseline": {
+          "text": "Patience was the only person we had left. We all relied on",
+          "p_next": {
+            " her": 0.6652377247810364,
+            " him": 0.16819843649864197,
+            " them": 0.004482336807996035,
+            " it": 0.0083741070702672
+          }
+        },
+        "candidate_zero": {
+          "text": "Patience was the only person we had left. We all relied on",
+          "p_next": {
+            " her": 0.6595863699913025,
+            " him": 0.16676954925060272,
+            " them": 0.003922043833881617,
+            " it": 0.008838462643325329
+          }
+        },
+        "control_zero": {
+          "text": "Patience was the only person we had left. We all relied on",
+          "p_next": {
+            " her": 0.6641689538955688,
+            " him": 0.16792820394039154,
+            " them": 0.0044751353561878204,
+            " it": 0.008360653184354305
+          }
+        }
+      }
+    },
+    "Solace": {
+      "thing": {
+        "baseline": {
+          "text": "Solace was the only thing we had left. We all relied on",
+          "p_next": {
+            " her": 0.15462449193000793,
+            " him": 0.026869704946875572,
+            " them": 0.005632196553051472,
+            " it": 0.5396924614906311
+          }
+        },
+        "candidate_zero": {
+          "text": "Solace was the only thing we had left. We all relied on",
+          "p_next": {
+            " her": 0.15484613180160522,
+            " him": 0.02690822072327137,
+            " them": 0.004675947595387697,
+            " it": 0.5404660701751709
+          }
+        },
+        "control_zero": {
+          "text": "Solace was the only thing we had left. We all relied on",
+          "p_next": {
+            " her": 0.13846048712730408,
+            " him": 0.03089471161365509,
+            " them": 0.0057149468921124935,
+            " it": 0.5476218461990356
+          }
+        }
+      },
+      "person": {
+        "baseline": {
+          "text": "Solace was the only person we had left. We all relied on",
+          "p_next": {
+            " her": 0.5359779000282288,
+            " him": 0.2868883013725281,
+            " them": 0.014283326454460621,
+            " it": 0.010449905879795551
+          }
+        },
+        "candidate_zero": {
+          "text": "Solace was the only person we had left. We all relied on",
+          "p_next": {
+            " her": 0.5383803844451904,
+            " him": 0.28817427158355713,
+            " them": 0.011173727922141552,
+            " it": 0.010496746748685837
+          }
+        },
+        "control_zero": {
+          "text": "Solace was the only person we had left. We all relied on",
+          "p_next": {
+            " her": 0.5378304123878479,
+            " him": 0.28787991404533386,
+            " them": 0.012648560106754303,
+            " it": 0.009850707836449146
+          }
+        }
+      }
+    }
+  },
+  "residuals": [
+    {
+      "position": 0,
+      "person_token": "Hope",
+      "abstract_token": "Hope",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000011920928955
+        },
+        "1": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "2": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001072883606
+        },
+        "3": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002384185791
+        },
+        "4": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "5": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "6": {
+          "max_abs_difference": 0.0,
+          "cosine": 0.9999992251396179
+        },
+        "7": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000007152557373
+        },
+        "8": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0
+        },
+        "9": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000004768371582
+        },
+        "10": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000003576278687
+        },
+        "11": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000003576278687
+        },
+        "12": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000003576278687
+        },
+        "13": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000001192092896
+        },
+        "14": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000001192092896
+        },
+        "15": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000008344650269
+        },
+        "16": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000000238418579
+        },
+        "17": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001072883606
+        },
+        "18": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000009536743164
+        },
+        "19": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000022649765015
+        },
+        "20": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "21": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000017881393433
+        },
+        "22": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000020265579224
+        },
+        "23": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000017881393433
+        },
+        "24": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000017881393433
+        },
+        "25": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000011920928955
+        },
+        "26": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002384185791
+        },
+        "27": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "28": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "29": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "30": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "31": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        }
+      }
+    },
+    {
+      "position": 1,
+      "person_token": " was",
+      "abstract_token": " was",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000011920928955
+        },
+        "1": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "2": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "3": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001072883606
+        },
+        "4": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "5": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000025033950806
+        },
+        "6": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "7": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000020265579224
+        },
+        "8": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000004768371582
+        },
+        "9": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001311302185
+        },
+        "10": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000011920928955
+        },
+        "11": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000011920928955
+        },
+        "12": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "13": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000009536743164
+        },
+        "14": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000017881393433
+        },
+        "15": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001311302185
+        },
+        "16": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "17": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000022649765015
+        },
+        "18": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "19": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "20": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "21": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000022649765015
+        },
+        "22": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "23": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001311302185
+        },
+        "24": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "25": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "26": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001072883606
+        },
+        "27": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001072883606
+        },
+        "28": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000008344650269
+        },
+        "29": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "30": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "31": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        }
+      }
+    },
+    {
+      "position": 2,
+      "person_token": " the",
+      "abstract_token": " the",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000009536743164
+        },
+        "1": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "2": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "3": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "4": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000020265579224
+        },
+        "5": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "6": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "7": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000017881393433
+        },
+        "8": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "9": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000026226043701
+        },
+        "10": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "11": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000022649765015
+        },
+        "12": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "13": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "14": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "15": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002384185791
+        },
+        "16": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000022649765015
+        },
+        "17": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002384185791
+        },
+        "18": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000020265579224
+        },
+        "19": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000020265579224
+        },
+        "20": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001311302185
+        },
+        "21": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000020265579224
+        },
+        "22": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "23": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000022649765015
+        },
+        "24": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "25": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "26": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000000238418579
+        },
+        "27": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000020265579224
+        },
+        "28": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "29": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "30": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000022649765015
+        },
+        "31": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        }
+      }
+    },
+    {
+      "position": 3,
+      "person_token": " only",
+      "abstract_token": " only",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "1": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000011920928955
+        },
+        "2": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000017881393433
+        },
+        "3": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "4": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "5": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000025033950806
+        },
+        "6": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000020265579224
+        },
+        "7": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002384185791
+        },
+        "8": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "9": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000009536743164
+        },
+        "10": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000001072883606
+        },
+        "11": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000017881393433
+        },
+        "12": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000011920928955
+        },
+        "13": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000009536743164
+        },
+        "14": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "15": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "16": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "17": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "18": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "19": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "20": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "21": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002145767212
+        },
+        "22": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "23": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "24": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "25": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000014305114746
+        },
+        "26": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000007152557373
+        },
+        "27": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "28": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000016689300537
+        },
+        "29": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000019073486328
+        },
+        "30": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.0000015497207642
+        },
+        "31": {
+          "max_abs_difference": 0.0,
+          "cosine": 1.000002384185791
+        }
+      }
+    },
+    {
+      "position": 4,
+      "person_token": " person",
+      "abstract_token": " thing",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.17822265625,
+          "cosine": 0.7817159295082092
+        },
+        "1": {
+          "max_abs_difference": 0.28466796875,
+          "cosine": 0.7178447246551514
+        },
+        "2": {
+          "max_abs_difference": 0.5546875,
+          "cosine": 0.563137948513031
+        },
+        "3": {
+          "max_abs_difference": 0.640625,
+          "cosine": 0.6350952386856079
+        },
+        "4": {
+          "max_abs_difference": 0.421875,
+          "cosine": 0.6323733925819397
+        },
+        "5": {
+          "max_abs_difference": 0.498046875,
+          "cosine": 0.6211740970611572
+        },
+        "6": {
+          "max_abs_difference": 1.125,
+          "cosine": 0.6378300786018372
+        },
+        "7": {
+          "max_abs_difference": 0.6474609375,
+          "cosine": 0.6064292192459106
+        },
+        "8": {
+          "max_abs_difference": 0.6728515625,
+          "cosine": 0.640213131904602
+        },
+        "9": {
+          "max_abs_difference": 0.765625,
+          "cosine": 0.6302021741867065
+        },
+        "10": {
+          "max_abs_difference": 0.875,
+          "cosine": 0.6693941354751587
+        },
+        "11": {
+          "max_abs_difference": 1.25,
+          "cosine": 0.6628644466400146
+        },
+        "12": {
+          "max_abs_difference": 1.5625,
+          "cosine": 0.6470190286636353
+        },
+        "13": {
+          "max_abs_difference": 1.53125,
+          "cosine": 0.653894305229187
+        },
+        "14": {
+          "max_abs_difference": 1.4375,
+          "cosine": 0.6508013010025024
+        },
+        "15": {
+          "max_abs_difference": 2.203125,
+          "cosine": 0.6323278546333313
+        },
+        "16": {
+          "max_abs_difference": 2.375,
+          "cosine": 0.6185777187347412
+        },
+        "17": {
+          "max_abs_difference": 1.578125,
+          "cosine": 0.6642070412635803
+        },
+        "18": {
+          "max_abs_difference": 1.984375,
+          "cosine": 0.7169435620307922
+        },
+        "19": {
+          "max_abs_difference": 1.5625,
+          "cosine": 0.6836406588554382
+        },
+        "20": {
+          "max_abs_difference": 2.078125,
+          "cosine": 0.6679621934890747
+        },
+        "21": {
+          "max_abs_difference": 1.80078125,
+          "cosine": 0.6692537665367126
+        },
+        "22": {
+          "max_abs_difference": 2.15625,
+          "cosine": 0.6685492992401123
+        },
+        "23": {
+          "max_abs_difference": 2.359375,
+          "cosine": 0.6539381146430969
+        },
+        "24": {
+          "max_abs_difference": 2.6640625,
+          "cosine": 0.6781111359596252
+        },
+        "25": {
+          "max_abs_difference": 2.875,
+          "cosine": 0.7031581401824951
+        },
+        "26": {
+          "max_abs_difference": 3.25,
+          "cosine": 0.7246083617210388
+        },
+        "27": {
+          "max_abs_difference": 3.0546875,
+          "cosine": 0.7378890514373779
+        },
+        "28": {
+          "max_abs_difference": 3.328125,
+          "cosine": 0.7746277451515198
+        },
+        "29": {
+          "max_abs_difference": 3.234375,
+          "cosine": 0.7671880722045898
+        },
+        "30": {
+          "max_abs_difference": 3.0859375,
+          "cosine": 0.7932682633399963
+        },
+        "31": {
+          "max_abs_difference": 3.53125,
+          "cosine": 0.852759599685669
+        }
+      }
+    },
+    {
+      "position": 5,
+      "person_token": " we",
+      "abstract_token": " we",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.125,
+          "cosine": 0.9901120066642761
+        },
+        "1": {
+          "max_abs_difference": 0.079345703125,
+          "cosine": 0.9524945020675659
+        },
+        "2": {
+          "max_abs_difference": 0.08935546875,
+          "cosine": 0.9362647533416748
+        },
+        "3": {
+          "max_abs_difference": 0.3125,
+          "cosine": 0.9552186131477356
+        },
+        "4": {
+          "max_abs_difference": 0.40625,
+          "cosine": 0.9410845637321472
+        },
+        "5": {
+          "max_abs_difference": 0.375,
+          "cosine": 0.9366496205329895
+        },
+        "6": {
+          "max_abs_difference": 0.1875,
+          "cosine": 0.9541746973991394
+        },
+        "7": {
+          "max_abs_difference": 0.265625,
+          "cosine": 0.952876627445221
+        },
+        "8": {
+          "max_abs_difference": 0.203125,
+          "cosine": 0.9615200161933899
+        },
+        "9": {
+          "max_abs_difference": 0.2490234375,
+          "cosine": 0.9613315463066101
+        },
+        "10": {
+          "max_abs_difference": 0.22509765625,
+          "cosine": 0.9655307531356812
+        },
+        "11": {
+          "max_abs_difference": 0.22412109375,
+          "cosine": 0.9687464237213135
+        },
+        "12": {
+          "max_abs_difference": 0.2451171875,
+          "cosine": 0.9695746898651123
+        },
+        "13": {
+          "max_abs_difference": 0.25341796875,
+          "cosine": 0.9669346213340759
+        },
+        "14": {
+          "max_abs_difference": 0.26171875,
+          "cosine": 0.9689105749130249
+        },
+        "15": {
+          "max_abs_difference": 0.322265625,
+          "cosine": 0.9697790145874023
+        },
+        "16": {
+          "max_abs_difference": 0.46875,
+          "cosine": 0.9611490368843079
+        },
+        "17": {
+          "max_abs_difference": 0.37890625,
+          "cosine": 0.939024806022644
+        },
+        "18": {
+          "max_abs_difference": 0.4951171875,
+          "cosine": 0.9287317395210266
+        },
+        "19": {
+          "max_abs_difference": 0.74658203125,
+          "cosine": 0.9127039909362793
+        },
+        "20": {
+          "max_abs_difference": 0.859375,
+          "cosine": 0.8954648971557617
+        },
+        "21": {
+          "max_abs_difference": 0.895263671875,
+          "cosine": 0.8938056230545044
+        },
+        "22": {
+          "max_abs_difference": 1.4375,
+          "cosine": 0.8746100664138794
+        },
+        "23": {
+          "max_abs_difference": 1.4375,
+          "cosine": 0.8507288694381714
+        },
+        "24": {
+          "max_abs_difference": 2.1875,
+          "cosine": 0.8580860495567322
+        },
+        "25": {
+          "max_abs_difference": 2.0625,
+          "cosine": 0.872787356376648
+        },
+        "26": {
+          "max_abs_difference": 1.75,
+          "cosine": 0.8874334692955017
+        },
+        "27": {
+          "max_abs_difference": 2.8125,
+          "cosine": 0.8739027976989746
+        },
+        "28": {
+          "max_abs_difference": 2.375,
+          "cosine": 0.8877133727073669
+        },
+        "29": {
+          "max_abs_difference": 2.5,
+          "cosine": 0.8837393522262573
+        },
+        "30": {
+          "max_abs_difference": 3.25,
+          "cosine": 0.8856263160705566
+        },
+        "31": {
+          "max_abs_difference": 2.7578125,
+          "cosine": 0.8978248834609985
+        }
+      }
+    },
+    {
+      "position": 6,
+      "person_token": " had",
+      "abstract_token": " had",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.015625,
+          "cosine": 0.9981196522712708
+        },
+        "1": {
+          "max_abs_difference": 0.029083251953125,
+          "cosine": 0.9938508868217468
+        },
+        "2": {
+          "max_abs_difference": 0.0703125,
+          "cosine": 0.9740573167800903
+        },
+        "3": {
+          "max_abs_difference": 0.072509765625,
+          "cosine": 0.974629282951355
+        },
+        "4": {
+          "max_abs_difference": 0.125,
+          "cosine": 0.9642680883407593
+        },
+        "5": {
+          "max_abs_difference": 0.25,
+          "cosine": 0.9236616492271423
+        },
+        "6": {
+          "max_abs_difference": 0.453125,
+          "cosine": 0.8792754411697388
+        },
+        "7": {
+          "max_abs_difference": 0.78125,
+          "cosine": 0.8718715310096741
+        },
+        "8": {
+          "max_abs_difference": 0.29736328125,
+          "cosine": 0.8774726390838623
+        },
+        "9": {
+          "max_abs_difference": 0.33026123046875,
+          "cosine": 0.8665621876716614
+        },
+        "10": {
+          "max_abs_difference": 0.3525390625,
+          "cosine": 0.8682560324668884
+        },
+        "11": {
+          "max_abs_difference": 0.40234375,
+          "cosine": 0.8736550807952881
+        },
+        "12": {
+          "max_abs_difference": 0.5,
+          "cosine": 0.866959810256958
+        },
+        "13": {
+          "max_abs_difference": 0.4423828125,
+          "cosine": 0.8699032068252563
+        },
+        "14": {
+          "max_abs_difference": 0.75,
+          "cosine": 0.8721792697906494
+        },
+        "15": {
+          "max_abs_difference": 0.4814453125,
+          "cosine": 0.8783842325210571
+        },
+        "16": {
+          "max_abs_difference": 0.46875,
+          "cosine": 0.8797444701194763
+        },
+        "17": {
+          "max_abs_difference": 0.5634765625,
+          "cosine": 0.8663642406463623
+        },
+        "18": {
+          "max_abs_difference": 0.640625,
+          "cosine": 0.8760229349136353
+        },
+        "19": {
+          "max_abs_difference": 0.86328125,
+          "cosine": 0.8614931106567383
+        },
+        "20": {
+          "max_abs_difference": 1.1171875,
+          "cosine": 0.8615550994873047
+        },
+        "21": {
+          "max_abs_difference": 1.4609375,
+          "cosine": 0.861656904220581
+        },
+        "22": {
+          "max_abs_difference": 1.734375,
+          "cosine": 0.8467095494270325
+        },
+        "23": {
+          "max_abs_difference": 1.8359375,
+          "cosine": 0.8314954042434692
+        },
+        "24": {
+          "max_abs_difference": 1.98046875,
+          "cosine": 0.8392966985702515
+        },
+        "25": {
+          "max_abs_difference": 1.978515625,
+          "cosine": 0.8559315800666809
+        },
+        "26": {
+          "max_abs_difference": 2.8125,
+          "cosine": 0.8677972555160522
+        },
+        "27": {
+          "max_abs_difference": 2.8125,
+          "cosine": 0.8611404895782471
+        },
+        "28": {
+          "max_abs_difference": 2.3238525390625,
+          "cosine": 0.8745995759963989
+        },
+        "29": {
+          "max_abs_difference": 2.2890625,
+          "cosine": 0.8778326511383057
+        },
+        "30": {
+          "max_abs_difference": 2.4375,
+          "cosine": 0.8770215511322021
+        },
+        "31": {
+          "max_abs_difference": 5.490234375,
+          "cosine": 0.8721910715103149
+        }
+      }
+    },
+    {
+      "position": 7,
+      "person_token": " left",
+      "abstract_token": " left",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.010498046875,
+          "cosine": 0.9980125427246094
+        },
+        "1": {
+          "max_abs_difference": 0.03125,
+          "cosine": 0.9910407662391663
+        },
+        "2": {
+          "max_abs_difference": 0.0703125,
+          "cosine": 0.9676092863082886
+        },
+        "3": {
+          "max_abs_difference": 0.120361328125,
+          "cosine": 0.9570102691650391
+        },
+        "4": {
+          "max_abs_difference": 0.25,
+          "cosine": 0.9391124248504639
+        },
+        "5": {
+          "max_abs_difference": 0.65625,
+          "cosine": 0.9171620607376099
+        },
+        "6": {
+          "max_abs_difference": 0.31640625,
+          "cosine": 0.8964059948921204
+        },
+        "7": {
+          "max_abs_difference": 0.2998046875,
+          "cosine": 0.8946342468261719
+        },
+        "8": {
+          "max_abs_difference": 0.3203125,
+          "cosine": 0.8825448751449585
+        },
+        "9": {
+          "max_abs_difference": 0.34765625,
+          "cosine": 0.8851960897445679
+        },
+        "10": {
+          "max_abs_difference": 0.4091796875,
+          "cosine": 0.8827078342437744
+        },
+        "11": {
+          "max_abs_difference": 0.45703125,
+          "cosine": 0.8795915842056274
+        },
+        "12": {
+          "max_abs_difference": 0.48828125,
+          "cosine": 0.877383291721344
+        },
+        "13": {
+          "max_abs_difference": 0.4931640625,
+          "cosine": 0.8821855783462524
+        },
+        "14": {
+          "max_abs_difference": 0.5888671875,
+          "cosine": 0.8836273550987244
+        },
+        "15": {
+          "max_abs_difference": 0.5673828125,
+          "cosine": 0.8872706890106201
+        },
+        "16": {
+          "max_abs_difference": 0.578125,
+          "cosine": 0.8850966691970825
+        },
+        "17": {
+          "max_abs_difference": 0.658203125,
+          "cosine": 0.8846209049224854
+        },
+        "18": {
+          "max_abs_difference": 0.765625,
+          "cosine": 0.8964328169822693
+        },
+        "19": {
+          "max_abs_difference": 0.82470703125,
+          "cosine": 0.8844256401062012
+        },
+        "20": {
+          "max_abs_difference": 0.8818359375,
+          "cosine": 0.8982224464416504
+        },
+        "21": {
+          "max_abs_difference": 1.0390625,
+          "cosine": 0.8989992737770081
+        },
+        "22": {
+          "max_abs_difference": 1.40625,
+          "cosine": 0.9047563076019287
+        },
+        "23": {
+          "max_abs_difference": 1.47265625,
+          "cosine": 0.8981305360794067
+        },
+        "24": {
+          "max_abs_difference": 1.52734375,
+          "cosine": 0.8984566926956177
+        },
+        "25": {
+          "max_abs_difference": 1.46875,
+          "cosine": 0.9057465195655823
+        },
+        "26": {
+          "max_abs_difference": 1.56640625,
+          "cosine": 0.9158024787902832
+        },
+        "27": {
+          "max_abs_difference": 1.625,
+          "cosine": 0.914129376411438
+        },
+        "28": {
+          "max_abs_difference": 1.70703125,
+          "cosine": 0.9228198528289795
+        },
+        "29": {
+          "max_abs_difference": 1.728515625,
+          "cosine": 0.9197098612785339
+        },
+        "30": {
+          "max_abs_difference": 2.0234375,
+          "cosine": 0.9243016839027405
+        },
+        "31": {
+          "max_abs_difference": 3.25,
+          "cosine": 0.9301836490631104
+        }
+      }
+    },
+    {
+      "position": 8,
+      "person_token": ".",
+      "abstract_token": ".",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.00927734375,
+          "cosine": 0.9985436201095581
+        },
+        "1": {
+          "max_abs_difference": 0.021484375,
+          "cosine": 0.9926626682281494
+        },
+        "2": {
+          "max_abs_difference": 0.1796875,
+          "cosine": 0.972954273223877
+        },
+        "3": {
+          "max_abs_difference": 0.067626953125,
+          "cosine": 0.9810158610343933
+        },
+        "4": {
+          "max_abs_difference": 0.069580078125,
+          "cosine": 0.986260712146759
+        },
+        "5": {
+          "max_abs_difference": 0.15625,
+          "cosine": 0.9781329035758972
+        },
+        "6": {
+          "max_abs_difference": 0.19921875,
+          "cosine": 0.9391520023345947
+        },
+        "7": {
+          "max_abs_difference": 0.203125,
+          "cosine": 0.9366727471351624
+        },
+        "8": {
+          "max_abs_difference": 0.296875,
+          "cosine": 0.9270160794258118
+        },
+        "9": {
+          "max_abs_difference": 0.234375,
+          "cosine": 0.9040999412536621
+        },
+        "10": {
+          "max_abs_difference": 0.296875,
+          "cosine": 0.8983024954795837
+        },
+        "11": {
+          "max_abs_difference": 0.283203125,
+          "cosine": 0.8924164175987244
+        },
+        "12": {
+          "max_abs_difference": 0.34228515625,
+          "cosine": 0.8915546536445618
+        },
+        "13": {
+          "max_abs_difference": 0.3203125,
+          "cosine": 0.9016599655151367
+        },
+        "14": {
+          "max_abs_difference": 0.3515625,
+          "cosine": 0.900825023651123
+        },
+        "15": {
+          "max_abs_difference": 0.359375,
+          "cosine": 0.9056674838066101
+        },
+        "16": {
+          "max_abs_difference": 0.4130859375,
+          "cosine": 0.9117717742919922
+        },
+        "17": {
+          "max_abs_difference": 0.4482421875,
+          "cosine": 0.9133657813072205
+        },
+        "18": {
+          "max_abs_difference": 0.529296875,
+          "cosine": 0.9301233291625977
+        },
+        "19": {
+          "max_abs_difference": 0.54638671875,
+          "cosine": 0.9388993978500366
+        },
+        "20": {
+          "max_abs_difference": 0.5439453125,
+          "cosine": 0.9444096088409424
+        },
+        "21": {
+          "max_abs_difference": 0.58203125,
+          "cosine": 0.9655961394309998
+        },
+        "22": {
+          "max_abs_difference": 1.25,
+          "cosine": 0.995529055595398
+        },
+        "23": {
+          "max_abs_difference": 0.703125,
+          "cosine": 0.9840260148048401
+        },
+        "24": {
+          "max_abs_difference": 0.71875,
+          "cosine": 0.983700692653656
+        },
+        "25": {
+          "max_abs_difference": 0.90625,
+          "cosine": 0.9922537803649902
+        },
+        "26": {
+          "max_abs_difference": 1.0,
+          "cosine": 0.9988012313842773
+        },
+        "27": {
+          "max_abs_difference": 2.5,
+          "cosine": 0.984147310256958
+        },
+        "28": {
+          "max_abs_difference": 2.5,
+          "cosine": 0.9828199148178101
+        },
+        "29": {
+          "max_abs_difference": 2.75,
+          "cosine": 0.9797497987747192
+        },
+        "30": {
+          "max_abs_difference": 1.125,
+          "cosine": 0.9828383922576904
+        },
+        "31": {
+          "max_abs_difference": 1.0703125,
+          "cosine": 0.9810763001441956
+        }
+      }
+    },
+    {
+      "position": 9,
+      "person_token": " Hope",
+      "abstract_token": " Hope",
+      "layers": {
+        "0": {
+          "max_abs_difference": 0.015625,
+          "cosine": 0.999836802482605
+        },
+        "1": {
+          "max_abs_difference": 0.015625,
+          "cosine": 0.9990113377571106
+        },
+        "2": {
+          "max_abs_difference": 0.0380859375,
+          "cosine": 0.9959712028503418
+        },
+        "3": {
+          "max_abs_difference": 0.044921875,
+          "cosine": 0.9947330355644226
+        },
+        "4": {
+          "max_abs_difference": 0.1875,
+          "cosine": 0.992199182510376
+        },
+        "5": {
+          "max_abs_difference": 0.1875,
+          "cosine": 0.9901134967803955
+        },
+        "6": {
+          "max_abs_difference": 0.3125,
+          "cosine": 0.9834779500961304
+        },
+        "7": {
+          "max_abs_difference": 0.5390625,
+          "cosine": 0.9642657041549683
+        },
+        "8": {
+          "max_abs_difference": 0.248046875,
+          "cosine": 0.9402916431427002
+        },
+        "9": {
+          "max_abs_difference": 0.32861328125,
+          "cosine": 0.8958418369293213
+        },
+        "10": {
+          "max_abs_difference": 0.484375,
+          "cosine": 0.8790539503097534
+        },
+        "11": {
+          "max_abs_difference": 0.421875,
+          "cosine": 0.8731973171234131
+        },
+        "12": {
+          "max_abs_difference": 0.4140625,
+          "cosine": 0.8752344846725464
+        },
+        "13": {
+          "max_abs_difference": 0.44921875,
+          "cosine": 0.8774070739746094
+        },
+        "14": {
+          "max_abs_difference": 0.486328125,
+          "cosine": 0.8892565965652466
+        },
+        "15": {
+          "max_abs_difference": 0.546875,
+          "cosine": 0.892661988735199
+        },
+        "16": {
+          "max_abs_difference": 0.54296875,
+          "cosine": 0.9011386632919312
+        },
+        "17": {
+          "max_abs_difference": 0.60546875,
+          "cosine": 0.9017996788024902
+        },
+        "18": {
+          "max_abs_difference": 0.60546875,
+          "cosine": 0.9230412840843201
+        },
+        "19": {
+          "max_abs_difference": 0.78125,
+          "cosine": 0.9100233316421509
+        },
+        "20": {
+          "max_abs_difference": 0.81591796875,
+          "cosine": 0.9167331457138062
+        },
+        "21": {
+          "max_abs_difference": 0.984375,
+          "cosine": 0.9137198328971863
+        },
+        "22": {
+          "max_abs_difference": 1.03125,
+          "cosine": 0.9368746876716614
+        },
+        "23": {
+          "max_abs_difference": 1.025390625,
+          "cosine": 0.9361415505409241
+        },
+        "24": {
+          "max_abs_difference": 1.1748046875,
+          "cosine": 0.937561571598053
+        },
+        "25": {
+          "max_abs_difference": 1.123046875,
+          "cosine": 0.940434455871582
+        },
+        "26": {
+          "max_abs_difference": 1.279296875,
+          "cosine": 0.9404995441436768
+        },
+        "27": {
+          "max_abs_difference": 1.275390625,
+          "cosine": 0.9422047138214111
+        },
+        "28": {
+          "max_abs_difference": 1.4765625,
+          "cosine": 0.9476416707038879
+        },
+        "29": {
+          "max_abs_difference": 1.765625,
+          "cosine": 0.9474637508392334
+        },
+        "30": {
+          "max_abs_difference": 2.0,
+          "cosine": 0.9470003843307495
+        },
+        "31": {
+          "max_abs_difference": 2.0390625,
+          "cosine": 0.9618407487869263
+        }
+      }
+    }
+  ],
+  "layer": 22,
+  "candidate": 0,
+  "random_control": 1825
+}

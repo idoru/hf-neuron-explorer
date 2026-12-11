@@ -4,6 +4,8 @@ Sweep a causal language model's dense MLP neurons, compare their generated text 
 
 ![Two-hop weight connections for Qwen3.5-4B L22 N2742 across the model's 32 layers](docs/connections.png)
 
+For a first experiment, follow **When is Hope a name?** to compare two token traces and test what happens when one neuron is silenced. [Illustrated walkthrough (PDF)](src/hf_neuron_explorer/static/guides/reading-hope/reading-hope.pdf) · [Measurements](examples/name-readings.json) · [Reproduction script](examples/name-readings.py)
+
 ## Install on DGX Spark
 
 The lockfile targets Linux aarch64, CUDA 13 and Python 3.12. Managed Python includes the headers needed when Triton compiles its first kernel. The first model load fetches the checkpoint and compatible Hub kernels.
@@ -32,7 +34,7 @@ Open [the local explorer](http://127.0.0.1:8791). A single sweep opens on its me
 
 ### Reading the Spark map
 
-On the private Spark, the persona explorer opens on the paired Extrali responses. For discovery across all 9,216 L22 neurons, open the 256-token exhaustive study. The eight-token study is available for comparing how much the ranking changes when generations end early. [Persona and depth explorer](http://127.0.0.1:8791/) · [Full-length L22 ranking](http://127.0.0.1:8791/studies/full-length/) · [Eight-token L22 ranking](http://127.0.0.1:8792/)
+The study links below open a local installation with the corresponding sweep databases loaded. The reference Spark's persona explorer opens on the paired Extrali responses. For discovery across all 9,216 L22 neurons, open the 256-token exhaustive study. The eight-token study shows how the ranking changes when generations end early. [Persona and depth explorer](http://127.0.0.1:8791/) · [Full-length L22 ranking](http://127.0.0.1:8791/studies/full-length/) · [Eight-token L22 ranking](http://127.0.0.1:8792/)
 
 The [Qwen2.5-0.5B comparison](http://127.0.0.1:8793/) opens on L15 N13. In the two reference studies, **Rollouts** shows the HF and reference ranks for the selected neuron. Expand **Lyra / vLLM** or **gne / llama.cpp** under any response to read the matched reference and its shared token-prefix length.
 
