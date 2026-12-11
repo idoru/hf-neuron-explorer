@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -57,6 +57,7 @@ def create_app(
     port=8791,
     depth_dir=None,
     transport_dir=None,
+    geometry_dir=None,
     *,
     runtime=None,
     studies=None,
@@ -66,6 +67,16 @@ def create_app(
     from .engine import Engine, normalized_push
 
     app = FastAPI()
+
+    @app.get("/reports/{report}")
+    def report_file(report: Literal["verification.md", "parity.md"]):
+        filename = {"verification.md": "VERIFICATION.md", "parity.md": "PARITY.md"}[
+            report
+        ]
+        source = Path(__file__).with_name("data") / filename
+        if not source.is_file():  # Editable installation uses the repository's report.
+            source = Path(__file__).resolve().parents[2] / filename
+        return FileResponse(source, media_type="text/markdown", filename=filename)
 
     @app.middleware("http")
     async def same_origin(request: Request, call_next):
@@ -104,7 +115,35 @@ def create_app(
             raise ValueError("Select a single sweep per layer")
         runs[cfg["layer"]] = source
         configs[cfg["layer"]] = cfg
-    atlas = PublishedAtlas(atlas_path, config) if atlas_path else None
+    primary_atlas_path = atlas_path or geometry_dir
+    atlas = PublishedAtlas(primary_atlas_path, config) if primary_atlas_path else None
+    geometry_atlas = None
+    if geometry_dir:
+        geometry_atlas = (
+            atlas
+            if Path(geometry_dir) == atlas.path
+            else PublishedAtlas(geometry_dir, config)
+        )
+
+    def geometry_index(name):
+        return next(
+            (
+                source
+                for source in (geometry_atlas, atlas)
+                if source and (source.path / name).is_file()
+            ),
+            None,
+        )
+
+    link_index = geometry_index("connections.npz")
+    layout_index = geometry_index("layout_writes.npz")
+    if geometry_atlas and not any(
+        (geometry_atlas.path / name).is_file()
+        for name in ("connections.npz", "layout_writes.npz")
+    ):
+        raise ValueError(
+            "The geometry directory has no saved connections or write layout"
+        )
     if transport_dir is None and atlas and (atlas.path / "rjpp/lenses/r.pt").is_file():
         transport_dir = atlas.path / "rjpp"
     if transport_dir:
@@ -252,7 +291,13 @@ def create_app(
         return {
             **read_run(primary),
             "layers": {l: read_run(l) for l in list(runs) if l != primary},
-            "published_atlas": atlas is not None,
+            "published_atlas": bool(atlas and atlas.indexes),
+            "indexed_layout": bool(layout_index),
+            "write_layout_source": (
+                "Local PCA / UMAP" if layout_index.local else "Lyra published UMAP"
+            )
+            if layout_index
+            else "Live HF write PCA",
             "depth_discovery": depth_dir is not None,
             "study_path": study_path or "/",
             "studies": study_list(),
@@ -360,8 +405,8 @@ def create_app(
 
     @lru_cache(maxsize=512)
     def links(layer, neuron):
-        if atlas and (atlas.path / "connections.npz").is_file():
-            return atlas.links(layer, neuron)
+        if link_index:
+            return link_index.links(layer, neuron)
         try:
             with lock:
                 return direct_links(engine().arch, layer, neuron)
@@ -379,15 +424,19 @@ def create_app(
         return {
             **links(layer, neuron),
             "edges": connection_web(links, layer, neuron, hops, fanout),
-            "source": "Lyra published weight index"
-            if atlas and not atlas.local
+            "source": (
+                "Locally computed HF weight index"
+                if link_index.local
+                else "Lyra published weight index"
+            )
+            if link_index
             else "HF checkpoint weights",
         }
 
     @lru_cache(maxsize=1)
     def layout_bytes():
-        if atlas and (atlas.path / "layout_writes.npz").is_file():
-            return atlas.layout().tobytes()
+        if layout_index:
+            return layout_index.layout().tobytes()
         with lock:
             return write_layout(engine().arch).tobytes()
 

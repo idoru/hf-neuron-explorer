@@ -367,7 +367,7 @@ def evidence_router(
         if not 0 <= lo <= hi < len(c.neurons) or not -1 <= position < len(c.ids):
             raise HTTPException(422, "Invalid token or layer interval")
         masks = None
-        if q and atlas:
+        if q and atlas and "Logit" in atlas.indexes:
             matching = [
                 i for i, w in enumerate(atlas.vocab) if q.casefold() in w.casefold()
             ]
@@ -408,6 +408,8 @@ def evidence_router(
         c = get_capture(key)
         if not -1 <= position < len(c.ids):
             raise HTTPException(422, "Invalid token")
+        if q and (not atlas or "Logit" not in atlas.indexes):
+            raise HTTPException(422, "A token filter requires a logit lens index")
         colors = []
         match = (
             [i for i, t in enumerate(atlas.vocab) if q.casefold() in t.casefold()]

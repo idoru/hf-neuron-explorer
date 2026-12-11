@@ -82,6 +82,11 @@ def main():
         help="Alternative experiment under /studies/NAME/; reports progress until ranked (repeatable)",
     )
     ui.add_argument(
+        "--geometry-dir",
+        type=Path,
+        help="Checkpoint-matched connection or write-layout cache to use alongside a lens atlas",
+    )
+    ui.add_argument(
         "--transport-dir",
         type=Path,
         help="Qwen3.5-4B R/J++ release directory for live FP32 transport lenses",
@@ -101,6 +106,7 @@ def main():
                 args.port,
                 args.depth_dir,
                 args.transport_dir,
+                args.geometry_dir,
                 variants=[study_arg(v) for v in args.study],
             ),
             host="127.0.0.1",

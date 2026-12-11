@@ -50,3 +50,7 @@ environments = ["sys_platform == 'linux' and platform_machine == 'aarch64'"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"VERIFICATION.md" = "hf_neuron_explorer/data/VERIFICATION.md"
+"PARITY.md" = "hf_neuron_explorer/data/PARITY.md"

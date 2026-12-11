@@ -31,10 +31,11 @@ def survey_app(
     port=8791,
     depth_dir=None,
     transport_dir=None,
+    geometry_dir=None,
     *,
     variants=(),
 ):
-    settings = (atlas_path, corpus_dir, port, depth_dir, transport_dir)
+    settings = (atlas_path, corpus_dir, port, depth_dir, transport_dir, geometry_dir)
     if not variants and not depth_dir:
         return create_app(primary, extra_runs, *settings)
     files = {"/": Path(primary)}

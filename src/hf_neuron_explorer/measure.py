@@ -1,6 +1,7 @@
 """Build signed per-neuron lenses, calibrated activation statistics, and steered MLP input captures."""
 
 import argparse
+import hashlib
 import itertools
 import json
 import tempfile
@@ -208,26 +209,89 @@ def stats(engine, layer, sequences):
     }
 
 
+@torch.inference_mode()
+def activation_scale(engine, sequences, max_tokens=10000, seq_len=512):
+    """Measure each neuron's signed extrema on noninitial calibration positions."""
+    if seq_len < 2 or max_tokens < 1:
+        raise ValueError(
+            "Activation calibration needs positive token coverage and chunks of at least two positions"
+        )
+    layers = engine.arch.layers
+    width = max(layer.width for layer in layers)
+    low, high = (
+        [layer.writes.new_zeros(layer.width) for layer in layers] for _ in range(2)
+    )
+    positions = contexts = 0
+    digest = hashlib.sha256()
+    with ExitStack() as stack:
+        for i, layer in enumerate(layers):
+
+            def observe(_module, args, i=i):
+                values = args[0][0, 1:]
+                minima, maxima = torch.aminmax(values, dim=0)
+                torch.minimum(low[i], minima, out=low[i])
+                torch.maximum(high[i], maxima, out=high[i])
+
+            stack.callback(
+                layer.down_projection.register_forward_pre_hook(observe).remove
+            )
+        for ids in sequences:
+            for start in range(0, len(ids), seq_len):
+                chunk = ids[start : start + min(seq_len, max_tokens - positions + 1)]
+                if len(chunk) < 2:
+                    continue
+                digest.update(np.asarray([len(chunk), *chunk], dtype="<i8").tobytes())
+                engine._forward(engine.batch([chunk]))
+                positions += len(chunk) - 1
+                contexts += 1
+                if positions == max_tokens:
+                    break
+            if positions == max_tokens:
+                break
+    if not positions:
+        raise ValueError(
+            "Activation calibration needs a context with at least two tokens"
+        )
+
+    def export(rows):
+        values = np.zeros((len(layers), width), dtype=np.float32)
+        for i, row in enumerate(rows):
+            values[i, : len(row)] = row.float().cpu().numpy()
+        return values
+
+    return {
+        "pos": export(high),
+        "neg": export(low),
+        "tokens": positions,
+        "contexts": contexts,
+        "input_sha256": digest.hexdigest(),
+        "widths": [layer.width for layer in layers],
+    }
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(required=True, dest="command")
-    for name in ("steer-index", "capture-prefill", "stats"):
+    for name in ("steer-index", "capture-prefill", "stats", "act-scale"):
         cmd = sub.add_parser(name)
         cmd.add_argument("db", type=Path)
         cmd.add_argument("--out", type=Path, required=True)
-        if name != "stats":
+        if name in ("steer-index", "capture-prefill"):
             cmd.add_argument("--batch-size", type=positive, default=16)
         if name == "capture-prefill":
             cmd.add_argument("--layers", required=True)
-        else:
+        elif name != "act-scale":
             cmd.add_argument("--layer", type=int)
         if name == "steer-index":
             cmd.add_argument("--neurons", default="all")
             cmd.add_argument("--k", type=positive, default=12)
-        if name == "stats":
+        if name in ("stats", "act-scale"):
             cmd.add_argument(
                 "--corpus", type=Path, help="Plain text, one context per line"
             )
+        if name == "act-scale":
+            cmd.add_argument("--tokens", type=positive, default=10000)
+            cmd.add_argument("--seq-len", type=positive, default=512)
     args = p.parse_args()
     with closing(Store(args.db)) as store:
         cfg = store.config
@@ -241,7 +305,7 @@ def main():
                 args.out,
             )
             return
-        layer = cfg["layer"] if args.layer is None else args.layer
+        layer = cfg["layer"] if getattr(args, "layer", None) is None else args.layer
         if args.command == "steer-index":
             data = steer_index(
                 engine,
@@ -250,21 +314,23 @@ def main():
                 args.batch_size,
                 args.k,
             )
-        elif args.corpus:
-            with args.corpus.open() as file:
-                data = stats(
-                    engine,
-                    layer,
-                    (
+        else:
+            with ExitStack() as stack:
+                sequences = cfg["prompt_ids"].values()
+                if args.corpus:
+                    lines = stack.enter_context(args.corpus.open(encoding="utf-8"))
+                    sequences = (
                         engine.tokenizer(
                             line.strip(), add_special_tokens=False
                         ).input_ids
-                        for line in file
+                        for line in lines
                         if line.strip()
-                    ),
+                    )
+                data = (
+                    activation_scale(engine, sequences, args.tokens, args.seq_len)
+                    if args.command == "act-scale"
+                    else stats(engine, layer, sequences)
                 )
-        else:
-            data = stats(engine, layer, cfg["prompt_ids"].values())
         save_npz(args.out, **data, model=cfg["model"], revision=cfg["revision"] or "")
 
 

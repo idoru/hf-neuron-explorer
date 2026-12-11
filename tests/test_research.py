@@ -5,6 +5,7 @@ from contextlib import closing
 from threading import Lock
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 import torch
 from fastapi.testclient import TestClient
@@ -18,8 +19,10 @@ from transformers import (
     Qwen2ForCausalLM,
 )
 
+from hf_neuron_explorer.architecture import inspect_model
 from hf_neuron_explorer.attention import delta_weights
 from hf_neuron_explorer.engine import Engine
+from hf_neuron_explorer.geometry import connection_index
 from hf_neuron_explorer.inference import (
     Capture,
     Change,
@@ -28,6 +31,7 @@ from hf_neuron_explorer.inference import (
     intervene,
 )
 from hf_neuron_explorer.mcp import main as mcp
+from hf_neuron_explorer.measure import activation_scale
 from hf_neuron_explorer.rank import rank
 from hf_neuron_explorer.server import create_app
 from hf_neuron_explorer.store import Store
@@ -41,6 +45,32 @@ class Tokenizer:
 
     def decode(self, ids, **kwargs):
         return "".join(chr(65 + int(i)) for i in ids)
+
+
+def test_activation_scale_matches_individual_noninitial_captures():
+    engine = Engine(tiny(Qwen2ForCausalLM, Qwen2Config), Tokenizer())
+    scale = activation_scale(
+        engine, [[5], [2, 3, 4, 5, 6, 7], [8, 9, 10]], max_tokens=5, seq_len=3
+    )
+    assert (scale["tokens"], scale["contexts"]) == (5, 3)
+    recorded = [
+        capture(engine, ids, include_heads=False)
+        for ids in ([2, 3, 4], [5, 6, 7], [8, 9])
+    ]
+    for l in range(2):
+        rows = torch.cat([one.neurons[l][1:].float() for one in recorded])
+        torch.testing.assert_close(
+            torch.from_numpy(scale["pos"][l]),
+            rows.amax(0).clamp_min(0),
+            rtol=0.001,
+            atol=1e-6,
+        )
+        torch.testing.assert_close(
+            torch.from_numpy(scale["neg"][l]),
+            rows.amin(0).clamp_max(0),
+            rtol=0.001,
+            atol=1e-6,
+        )
 
 
 def test_delta_matrix_replays_independent_value_recurrence():
@@ -326,6 +356,32 @@ def test_study_mount_becomes_available_when_its_run_finishes(tmp_path):
         assert 'src="./app.js"' in browser.get("/studies/long/").text
         owned = browser.get("/studies/long/api/agent/overview").json()
         assert owned["runs"][0]["max_tokens"] == 16
+
+
+def test_standalone_geometry_mount_without_lens_files(tmp_path):
+    run = tmp_path / "study.db"
+    cfg = tiny_run(run)
+    atlas = tmp_path / "geometry"
+    atlas.mkdir()
+    (atlas / "atlas.json").write_text(json.dumps(cfg))
+    cells = np.tile(np.arange(24, dtype="<i4"), 2)
+    np.savez(atlas / "layout_writes.npz", cell=cells)
+    arch = inspect_model(tiny(Qwen2ForCausalLM, Qwen2Config))
+    np.savez(atlas / "connections.npz", **connection_index(arch, limit=3))
+    with TestClient(create_app(run, geometry_dir=atlas)) as browser:
+        data = browser.get("/api/run").json()
+        assert (
+            data["indexed_layout"]
+            and not data["published_atlas"]
+            and not data["available_lenses"]
+        )
+        assert browser.get("/api/layout/writes").content == cells.tobytes()
+        links = browser.get("/api/connections/0/7").json()
+        assert (
+            links["source"] == "Locally computed HF weight index"
+            and len(links["down"]) == 3
+        )
+        assert browser.get("/api/cone/0/7").json()["summary"] == {}
 
 
 def test_depth_study_exposes_even_the_sample_on_the_targeted_layer(tmp_path):

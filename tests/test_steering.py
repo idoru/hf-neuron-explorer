@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 import torch
 from transformers import (
@@ -14,6 +16,7 @@ from transformers import (
 from hf_neuron_explorer.architecture import get_down_projection_direction, inspect_model
 from hf_neuron_explorer.engine import Engine, inject, normalized_push
 from hf_neuron_explorer.explore import connection_web, direct_links, write_layout
+from hf_neuron_explorer.geometry import connection_index
 
 
 def tiny(model_class, config_class):
@@ -122,6 +125,36 @@ def test_signed_links_match_dense_pair_and_layout_is_invertible():
     )
     layout = write_layout(arch).reshape(2, 24)
     assert all(sorted(row) == list(range(24)) for row in layout)
+
+
+@pytest.mark.parametrize(
+    "cls,cfg", [(Qwen2ForCausalLM, Qwen2Config), (GPT2LMHeadModel, GPT2Config)]
+)
+@pytest.mark.parametrize("max_elements", [48, 2048])
+def test_cached_connections_match_live_connections_across_three_layers(
+    cls, cfg, max_elements
+):
+    torch.manual_seed(33)
+    arch = inspect_model(tiny(cls, cfg))
+    third = inspect_model(tiny(cls, cfg)).layer(1)
+    arch = replace(arch, layers=(*arch.layers, third))
+    table = connection_index(arch, limit=5, max_elements=max_elements)
+    for layer in range(3):
+        for neuron in (0, 15, 23):
+            expected = direct_links(arch, layer, neuron, limit=5)
+            for side, rows in expected.items():
+                z, peers, ns, signs = (
+                    table[side + "_" + key][layer, neuron]
+                    for key in ("z", "layer", "n", "sign")
+                )
+                assert sum(z > -1000) == len(rows)
+                for i, row in enumerate(rows):
+                    assert (peers[i], ns[i], signs[i]) == (
+                        row["layer"],
+                        row["neuron"],
+                        row["sign"],
+                    )
+                    assert z[i] == pytest.approx(row["z"], abs=0.005)
 
 
 def test_plain_mlp_read_alignment_centers_the_write():

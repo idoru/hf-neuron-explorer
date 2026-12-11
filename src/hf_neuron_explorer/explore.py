@@ -99,19 +99,26 @@ def write_layout(arch):
         projected = centered @ sketch
         _, basis = torch.linalg.eigh(projected.T @ projected)
         xy = (projected @ basis[:, -2:]).cpu().numpy()
-        order = np.argsort(xy[:, -1], kind="stable")
-        width = int(np.ceil(np.sqrt(layer.width)))
-        for start in range(0, len(order), width):
-            row = order[start : start + width]
-            order[start : start + width] = row[np.argsort(xy[row, 0], kind="stable")]
-        cells.append(np.argsort(order).astype("<i4"))
+        cells.append(grid_cells(xy))
     return np.concatenate(cells)
+
+
+def grid_cells(xy):
+    """Map every neuron to a unique square-grid cell near its projected neighbors."""
+    order = np.argsort(xy[:, -1], kind="stable")
+    width = int(np.ceil(np.sqrt(len(xy))))
+    for start in range(0, len(order), width):
+        row = order[start : start + width]
+        order[start : start + width] = row[np.argsort(xy[row, 0], kind="stable")]
+    return np.argsort(order).astype("<i4")
 
 
 class PublishedAtlas:
     def __init__(self, path, config):
         self.path = Path(path)
         model, revision = model_identity(config)
+        self.model_identity = model, revision
+        self.widths = config["widths"]
         manifest = self.path / "atlas.json"
         self.local = manifest.is_file()
         if self.local:
@@ -131,9 +138,29 @@ class PublishedAtlas:
         path = self.path / "act_scale.npz"
         if path.is_file():
             with np.load(path) as data:
-                return torch.from_numpy(data["pos"]), torch.from_numpy(
-                    data["neg"]
-                ).abs()
+                if "model" in data:
+                    model, revision = model_identity(
+                        {
+                            "model": str(data["model"]),
+                            "revision": str(data["revision"]) or None,
+                        }
+                    )
+                    if revision != self.model_identity[1] or (
+                        not revision and model != self.model_identity[0]
+                    ):
+                        raise ValueError(
+                            "Activation scales belong to a different checkpoint"
+                        )
+                pos, neg = (data[k] for k in ("pos", "neg"))
+                shape = (len(self.widths), max(self.widths))
+                if (
+                    pos.shape != shape
+                    or neg.shape != shape
+                    or not np.isfinite(pos).all()
+                    or not np.isfinite(neg).all()
+                ):
+                    raise ValueError("Invalid per-neuron activation scales")
+                return torch.from_numpy(pos), torch.from_numpy(neg).abs()
         return None
 
     @cached_property
@@ -168,6 +195,8 @@ class PublishedAtlas:
 
     def summarize(self, nodes):
         groups = {}
+        if "Steer" not in self.indexes:
+            return groups
         for direction, entries in nodes.items():
             for flip in (1, -1):
                 words = {}
@@ -271,7 +300,7 @@ class PublishedAtlas:
 
     def search(self, text, name, side, layer=None, limit=300):
         term = text.strip().casefold()
-        if not term:
+        if not term or not self.indexes:
             return {"total": 0, "hits": []}
         words = (w.strip().casefold() for w in self.vocab)
         tiers = np.fromiter(

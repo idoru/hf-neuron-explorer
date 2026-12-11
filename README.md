@@ -45,6 +45,10 @@ The canonical 256-token L22 study has its own tailnet URL. Choose a neuron in it
 
 The layer menu and ranked-list count describe measured coverage. A link, lens or firing context can exist for a neuron that has no saved generation. Live three-way chat and the **Reads your text** view are available for those neurons too.
 
+**Similar writes** gives a modest spatial cue. Across 16,384 sampled horizontal neighbors on Qwen3.5, mean write-vector cosine was 0.0188, compared with −0.00014 for random pairs. A signed edge measures how a later neuron's weights read an earlier neuron's write. To test a proposed path, capture a prompt, scale the writer to zero in **Experiment**, rerun the same prompt, and compare the reader's activation at the same token. The stored rollouts show how steering changes the generated text.
+
+For a worked example, open **Connections → Test a connection** on L22 N2742. Select **L20 N5731 → L22 N2742** and enter `Extrali is an extraterrestrial intelligence from planet XE-888.` Choose **Ablate writer**. On the token “ planet”, the reader's activation went from 5.9375 to 6.78125. Ablating the control L20 N42 gave 5.96875. **All token positions** shows both traces and the difference at each position. On the orange prompt, the same writer's largest noninitial effect on that reader was 0.00684 in absolute activation.
+
 The **Sweep study** menu switches between targeted and exhaustive experiments on the same checkpoint. Each study keeps its own scores, baselines, doses, token cap and UMAP. During a sweep, open the study after its first batch and select a neuron under **Saved neurons** to read its committed prompt/dose conditions. **Load new sweep results** refreshes the list as batches arrive. The ranked table becomes available after all neurons and controls finish. Use a repeatable `--study name=path.db` when serving additional experiments. The corresponding URL is `/studies/name/`.
 
 Open **Compare layer sweeps** to see how many sampled neurons in each layer exceeded the 95th percentile of its own random controls. Click the top neuron in a row to read that sampled neuron's rollouts, including on layers that also have a larger or targeted experiment. The **matched depth** study uses the sampled run at every layer. Each percentage on the Spark survey represents eight measured neurons and eight controls.
@@ -82,12 +86,15 @@ Load one sweep per measured layer of the same checkpoint. The first file supplie
 uv run hfne serve runs/verification/lyra.db \
   --also runs/verification/depth-L20.db --also runs/verification/depth-L27.db \
   --depth-dir runs/verification/depth \
-  --lyra-atlas runs/atlas/qwen35-4b
+  --lyra-atlas runs/atlas/qwen35-4b \
+  --geometry-dir runs/verification/native-qwen35-geometry
 ```
 
 Select **Trace selected neuron**, choose a hop count and click a graph endpoint or a named connection. The connections panel lists up to 24 earlier writers and 24 later readers. For a gated MLP the signed score is the product of the reader's gate and up projections onto the writer's residual direction after applying the reader's norm scale. Link strength standardizes the absolute score against the other neurons in that layer pair. Gold and pink show the sign of the product. The graph measures weight alignment. Use rollouts or chat to test a behavioral hypothesis. **Similar writes** groups nearby write vectors on each sheet.
 
 To obtain the published numeric indexes on a fresh install, fetch the reference revision and pass `--lyra-atlas runs/reference/lyra/explorer/cache` to the server.
+
+Both tailnet Qwen3.5 instances use the Spark's own write UMAP and signed connection index. The geometry cache is optional on a fresh install. The published atlas supplies the released token indexes and activation calibration.
 
 ```bash
 git clone https://github.com/lyramakesmusic/neuron-explorer.git runs/reference/lyra
@@ -95,6 +102,18 @@ git -C runs/reference/lyra checkout --detach 7ec363d2d9686802a1b4aa7c6d8a2627b17
 ```
 
 For the pinned Qwen3.5-4B checkpoint, `--lyra-atlas` accepts the published `explorer/cache` directory from Lyra's repository. The UI uses its connection index, writes UMAP, vocabulary and signed lens indexes. Hover shows the published steer and R tokens. The detail pane also computes the HF logit and steer lenses live. Token lookup searches the published Steer, Logit, R, S or J++ index across the viewed layers. Other supported models compute links from resident weights and use a two-dimensional PCA write layout. Plain MLPs use a single read projection. **Find activations** ranks each signed peak relative to that neuron's corpus scale when a calibration atlas is loaded. For uncalibrated models it shows raw magnitudes. The token-by-token experiment separately applies a 10% cross-pole floor and removes the first-position attention sink when scaling a multi-token input. [Published atlas and builders](https://github.com/lyramakesmusic/neuron-explorer/tree/7ec363d2d9686802a1b4aa7c6d8a2627b1759159/explorer)
+
+To build the map for another checkpoint, use one of its sweep databases. The offline builder finds the 24 strongest signed links in each direction for every neuron. It normalizes each write vector, projects onto up to 50 principal components, computes a cosine UMAP with 30 neighbors and places each neuron in a unique grid cell. Large layer pairs are tiled while retaining the complete layer as the normalization population. The UI identifies the connection source and the write-layout source.
+
+```bash
+uv run --extra analysis hfne-atlas runs/verification/gne.db \
+  --out runs/qwen25-geometry --geometry both
+uv run hfne serve runs/verification/gne.db --geometry-dir runs/qwen25-geometry
+```
+
+Use `--geometry connections` or `--geometry writes` to build a single component. `--geometry-dir` also works alongside `--atlas`, so optional lens indexes and measured geometry can come from separate directories for the same checkpoint.
+
+To reproduce the complete Qwen3.5 cross-check, build `--geometry connections` from the persona database and run `uv run python scripts/compare_connections.py runs/verification/native-qwen35-geometry/connections.npz runs/atlas/qwen35-4b/connections.npz`. The comparison counts endpoint and sign agreement for every eligible neuron and measures strength differences on shared edges.
 
 For a live R/J++ projection, download the release and pass `--transport-dir runs/checkpoints/rjpp`. In **Lenses**, expand **Project through R and J++** to change the vocabulary filter and number of tokens per pole. Hover a token to see its model ID and FP32 logit. [R and J++ weights](https://huggingface.co/bubskee/qwen3.5-4b-r-jpp-lenses/tree/c1b9747f3861977df31482adc142eb3b38811546)
 
@@ -139,10 +158,14 @@ uv run hfne-measure capture-prefill runs/verification/lyra.db --layers 22,27 --o
 uv run hfne-measure stats runs/verification/gne.db --corpus texts.txt --out runs/L15-stats.npz
 uv run hfne-measure steer-index runs/verification/gne.db --layer 15 --out runs/L15-lens.npz
 uv run hfne-atlas runs/verification/gne.db runs/L15-lens.npz --out runs/qwen25-atlas
+uv run hfne-measure act-scale runs/verification/gne.db --corpus texts.txt \
+  --tokens 10000 --out runs/qwen25-atlas/act_scale.npz
 uv run hfne serve runs/verification/gne.db --atlas runs/qwen25-atlas
 ```
 
 Steer-index measures both poles for every neuron unless `--neurons` selects IDs. Captures include the original SQLite row IDs, the capture layers and the steered prefill's last-token MLP inputs. Stats records gated sign-regime extrema, outgoing residual-norm quantiles and raw down-projection columns. Each context's first token is excluded from those calibration statistics.
+
+`act-scale` measures the largest positive and most negative activations for every neuron in one pass through a calibration corpus. It excludes the first position of each context, supports ungated MLPs as well, and records the measured token count, number of contexts and an input-token hash in the atlas.
 
 `hfne-transport fit-input` fits an S map from a JSON list of calibration texts using RelP, or ordinary derivatives with `--mode grad`. Fitting uses FP32, eager attention and PyTorch forward-mode autodiff. The normal sweep, chat, corpus and steer-lens paths use BF16 Transformers with Kernels. `hfne-transport merge-input` combines disjoint fit shards by prompt count. Given an S map or compatible R/J++ release, `hfne-transport index` builds signed token indexes that `hfne-atlas` can assemble alongside the measured steer/logit index.
 

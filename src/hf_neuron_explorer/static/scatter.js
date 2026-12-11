@@ -99,6 +99,7 @@ export function rolloutPlot({ get, el, runs, choose, selected }) {
     get("scatterLayer").add(new Option("L" + l, l));
   get("mapMode").onchange = () => {
     const shown = get("mapMode").value === "embeddings";
+    get("stage").closest(".mapPanel").classList.toggle("showEmbeddings", shown);
     get("stage").hidden = shown;
     get("scatterPanel").hidden = !shown;
     if (shown) {

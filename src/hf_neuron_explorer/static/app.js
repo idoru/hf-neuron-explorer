@@ -4,6 +4,7 @@ import { language } from "./language.js";
 import { transportReadout } from "./transport.js";
 import { localFetch } from "./urls.js";
 import { depthPanel } from "./depth.js";
+import { edgeExperiment } from "./edge-test.js";
 
 const $ = (id) => document.getElementById(id);
 const node = (tag, text, cls) => {
@@ -46,8 +47,12 @@ function lens(layer, n) {
   return cache.get(key);
 }
 async function start() {
+  const setEdge = edgeExperiment($, node, api);
   const primary = await api("/api/run");
   const { config, ranking, published_atlas } = primary;
+  if (primary.write_layout_source)
+    $("layout").querySelector('[value="writes"]').title =
+      primary.write_layout_source;
   function showStudies(studies) {
     const picker = $("studySelect");
     picker.hidden = studies.length < 2;
@@ -175,6 +180,8 @@ async function start() {
     panel.replaceChildren();
     if (comparison?.rank) {
       const pair = comparison.rank;
+      const report = node("a", "Download Spark verification");
+      report.href = new URL("reports/verification.md", import.meta.url);
       panel.append(
         node(
           "p",
@@ -188,6 +195,7 @@ async function start() {
               ? ""
               : " · Study Spearman ρ " + comparison.rho.toFixed(3)),
         ),
+        report,
       );
     }
     const display = rollouts.filter(
@@ -642,6 +650,7 @@ async function start() {
     const version = ++graphRequest,
       hops = +$("hops").value;
     map.edges([]);
+    setEdge(layer, n);
     if (tab !== "connections" && (+focus.value >= 0 || !hops)) return;
     const panel = $("neighbors");
     panel.replaceChildren(node("p", "Loading weight connections…"));
@@ -657,6 +666,7 @@ async function start() {
         );
       const data = await graphCache.get(key);
       if (graphRequest !== version) return;
+      setEdge(layer, n, data);
       map.edges(hops ? data.edges : []);
       panel.replaceChildren(node("p", data.source));
       for (const [side, title] of [
@@ -693,6 +703,7 @@ async function start() {
     }
   }
   $("layout").onchange = async () => {
+    $("writeKey").hidden = true;
     if ($("layout").value === "id") {
       map.layout(null);
       return;
@@ -703,7 +714,10 @@ async function start() {
         if (!res.ok) throw Error("Write layout unavailable");
         cells = new Int32Array(await res.arrayBuffer());
       }
-      if ($("layout").value === "writes") map.layout(cells);
+      if ($("layout").value === "writes") {
+        map.layout(cells);
+        $("writeKey").hidden = false;
+      }
     } catch (err) {
       $("layout").value = "id";
       error(err);
@@ -958,7 +972,7 @@ async function start() {
   };
   viewLayer(runs.size > 1 ? -1 : config.layer);
   const pending = [bench.ready().catch(error), pick(layer, n)];
-  if (published_atlas) {
+  if (published_atlas || primary.indexed_layout) {
     $("layout").value = "writes";
     pending.push($("layout").onchange());
   }

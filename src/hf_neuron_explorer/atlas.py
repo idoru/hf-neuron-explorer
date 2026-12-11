@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from transformers import AutoConfig, AutoTokenizer
 
-from .explore import model_identity
+from .explore import PublishedAtlas, model_identity
 from .store import Store
 
 
@@ -97,11 +97,44 @@ def assemble(cfg, files, out):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("db", type=Path)
-    p.add_argument("indexes", nargs="+", type=Path)
+    p.add_argument("indexes", nargs="*", type=Path)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument(
+        "--geometry",
+        choices=("both", "connections", "writes"),
+        help="Build checkpoint geometry when assembling or updating a local atlas",
+    )
     args = p.parse_args()
     with closing(Store(args.db)) as store:
-        assemble(store.config, args.indexes, args.out)
+        cfg = store.config
+    if args.indexes:
+        assemble(cfg, args.indexes, args.out)
+    elif not args.geometry:
+        p.error("Provide lens indexes or select --geometry")
+    if args.geometry:
+        from .engine import Engine
+        from .geometry import build_geometry
+
+        if args.out.exists():
+            if not (args.out / "atlas.json").is_file():
+                p.error("Choose a new directory or an existing local atlas")
+            PublishedAtlas(args.out, cfg)
+        engine = Engine.load(cfg["model"], cfg["revision"])
+        if args.out.exists():
+            build_geometry(engine, args.out, args.geometry)
+        else:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=args.out.parent) as scratch:
+                target = Path(scratch) / "atlas"
+                target.mkdir()
+                build_geometry(engine, target, args.geometry)
+                model, revision = model_identity(cfg)
+                (target / "atlas.json").write_text(
+                    json.dumps(
+                        {"model": model, "revision": revision, "widths": cfg["widths"]}
+                    )
+                )
+                target.rename(args.out)
 
 
 if __name__ == "__main__":

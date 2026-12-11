@@ -13,6 +13,28 @@ nav {
 #scatterPanel {
   padding: 0 16px;
 }
+.showEmbeddings :is(.atlasControls, .mapFoot, .edgeKey, #focus) {
+  display: none;
+}
+#edgeForm {
+  display: grid;
+  gap: 0.6rem;
+  margin-block: 0.75rem;
+}
+#edgeForm label {
+  display: grid;
+  gap: 0.25rem;
+}
+#edgeForm :is(select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+#edgeForm button {
+  justify-self: start;
+}
+#edgeResult details {
+  overflow-x: auto;
+}
 #scatter {
   height: clamp(300px, 48vh, 570px);
   background: #172126;

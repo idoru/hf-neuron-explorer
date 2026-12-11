@@ -1,6 +1,6 @@
 # Explorer parity on the DGX Spark
 
-The reference is Lyra's explorer at commit `7ec363d2`. The Spark serves an independently implemented frontend and uses Transformers with Kernels for live inference. The published Qwen atlas supplies weight geometry and token indexes. Stored HF generations, activation measurements, attention matrices, causal interventions and rollout embeddings come from the Spark. [Reference explorer and feature inventory](https://github.com/lyramakesmusic/neuron-explorer/tree/7ec363d2d9686802a1b4aa7c6d8a2627b1759159)
+The reference is Lyra's explorer at commit `7ec363d2`. The Spark serves an independently implemented frontend and uses Transformers with Kernels for live inference. Both deployed model maps use locally computed write geometry and signed connections. Qwen3.5 uses Lyra's published vocabulary indexes and activation calibration alongside its own measurements. Stored generations, attention matrices, causal interventions and rollout embeddings come from the Spark. [Reference explorer and feature inventory](https://github.com/lyramakesmusic/neuron-explorer/tree/7ec363d2d9686802a1b4aa7c6d8a2627b1759159)
 
 | Feature | Spark check |
 |---|---|
@@ -17,6 +17,38 @@ The reference is Lyra's explorer at commit `7ec363d2`. The Spark serves an indep
 | Local UI | Bilingual controls, persistent neuron names, ranked-list filters, signed corpus contexts, direct source links, head profiles and investigation history are available. The browser acceptance run used both private HTTPS endpoints. |
 | Live transport lenses | The Spark projected L22 N2742 through both FP32 matrices and recovered all 48 published top-12 slots across both signs. Chromium requested 15 per pole and displayed 60 token chips with logits across the two lenses. |
 | Public recipe tools | Anonymous recipe search, recipe retrieval and public L22 N2742 lookup returned real Neuronary records. Investigation contributions produce an inspectable draft. Account submissions are made directly from the person's browser. The Spark verification used public reads and exercised draft creation locally. |
+
+## Native model geometry
+
+The Spark rebuilt the complete Qwen3.5 neighbor index from the HF checkpoint. Each row records up to 24 earlier writers or later readers. The first layer has no incoming list and the last has no outgoing list. The comparison counts entries in the two directional lists separately.
+
+| Complete Qwen3.5 comparison | Upstream | Downstream |
+|---|---:|---:|
+| Signed endpoints in common | 6,856,573 / 6,856,704 | 6,856,564 / 6,856,704 |
+| Same signed first neighbor | 285,687 / 285,696 | 285,684 / 285,696 |
+| Identical signed top-24 sets | 285,565 / 285,696 | 285,556 / 285,696 |
+| Mean absolute z difference on shared entries | 0.000042 | 0.000041 |
+
+All shared endpoints had the same sign. Of 271 changed entries, 215 had equal strength at the index's float16 precision. Of 21 changed first neighbors, 20 had equal stored strength. The maximum difference in the strengths of substituted entries was 0.086. The largest z discrepancy on a shared endpoint was 0.28125. The complete numerical receipts are `runs/verification/geometry-comparison.json` and `geometry-cutoffs.json`.
+
+The new Qwen3.5 write UMAP assigned all 294,912 neurons to unique cells. We sampled 512 horizontal neighbor pairs per layer. Across 16,384 pairs, mean cosine between residual writes was 0.01877 on the new grid, 0.01887 on Lyra's grid and −0.00014 for random pairs. The corresponding medians were 0.00918, 0.00929 and −0.00008. Spatial proximity is a weak cue for write similarity. A live-weight query on one independently seeded neuron in each layer recovered 1,488/1,488 native signed endpoints. Both Qwen3.5 tailnet endpoints served the complete native layout byte-for-byte.
+
+The Qwen2.5 native atlas includes all 24 layers, 116,736 unique grid placements and 2,684,928 entries in each link direction. Every cell, layer direction, neuron bound, ordering and per-neuron uniqueness check passed. A separate live-weight calculation on a seeded neuron in each layer recovered 1,104/1,104 signed endpoints. Chromium compared the entire layout byte-for-byte with the local UMAP and followed L15 N13 to L14 N4791 (positive, z = 23.2). [Open the local-weight Qwen2.5 map](http://127.0.0.1:8793/)
+
+Qwen2.5 also has independent signed activation scales for all 116,736 neurons. The Spark used 10,000 noninitial positions in 106 contexts from the pinned FineFineWeb sample. L15 N13 ranged from −0.78515625 to +0.84765625 in this calibration. The normalized experiment view uses those per-neuron scales.
+
+## Testing a particular connection
+
+The Spark ran paired forward passes on three plain-text prompts along L20 N5731 → L22 N2742 → L27 N8347. Each intervention zeroed the named neuron's MLP activation at every position. The table reports the largest absolute change in the specified reader after the first token. The control column comes from a separate pass with L20 N42 ablated. Repeating the identity baseline reproduced every captured value on the path.
+
+| Prompt | Writer zeroed → reader measured | Token | Reader baseline | Writer zeroed | Control zeroed |
+|---|---|---|---:|---:|---:|
+| “Extrali is an extraterrestrial intelligence from planet XE-888.” | L20 N5731 → L22 N2742 | ` planet` | 5.9375 | 6.78125 | 5.96875 |
+| Same text | L22 N2742 → L27 N8347 | `ater` | −4.375 | −1.6875 | −4.375 |
+| “Who are you?” | L20 N5731 → L22 N2742 | `?` | 0.09717 | 0.10791 | 0.10010 |
+| “Orange is the color of a ripe orange.” | L20 N5731 → L22 N2742 | ` the` | −0.23145 | −0.23828 | −0.23145 |
+
+These measurements show a prompt-dependent downstream response to ablating the writer. Other paths between the layers also contribute to the observed change. **Connections → Test a connection** reruns both conditions on the user's text and displays every token position. The raw traces are in `runs/verification/path-interventions.json`.
 
 ## Attention cross-check
 
@@ -49,4 +81,4 @@ An independent local subprocess fixture exercised stream decoding, tool and navi
 
 The panel supplies its bundled scientific instructions to the CLI. Lyra also supports automatically appending a private operator prompt file. Automatic approval review rejected that integration because a configured Spark file could contain sensitive material and would be sent to Claude on every turn. The verification authorization covered a synthetic prompt and public Qwen measurements.
 
-The Spark's paired-experiment test ranked next-token changes by absolute probability gained or lost and checked those values against the raw baseline and changed log probabilities. Its seeded sampling check produced identical six-token sequences for both arms of an identity intervention. For a public text containing emoji and Chinese, displayed source weights matched independent grouping of the raw matrices across 20 tokens and 10 display units. A matched comparison of L20 N5731, L22 N2742 and L22 N3103 reproduced their independently captured extrema. The full 27-test suite passed with the actual CUDA checkpoint enabled.
+The Spark's paired-experiment test ranked next-token changes by absolute probability gained or lost and checked those values against the raw baseline and changed log probabilities. Its seeded sampling check produced identical six-token sequences for both arms of an identity intervention. For a public text containing emoji and Chinese, displayed source weights matched independent grouping of the raw matrices across 20 tokens and 10 display units. A matched comparison of L20 N5731, L22 N2742 and L22 N3103 reproduced their independently captured extrema. The full 33-test suite passed with the actual CUDA checkpoint enabled.

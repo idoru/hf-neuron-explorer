@@ -85,6 +85,9 @@
             ><i></i> Lighter green = higher mass · Gray = unscored</span
           >
           <span id="coverage"></span>
+          <span id="writeKey" hidden
+            >Nearby points tend to write in similar directions.</span
+          >
           <button id="reloadLayers" hidden>Load newly measured layers</button>
           <span id="headKey" hidden>Blue squares = attention heads</span>
         </div>
@@ -219,6 +222,27 @@
             means a stronger weight alignment within the layer pair. An edge is
             a hypothesis you can test with steering.
           </p>
+          <details id="edgeTest">
+            <summary>Test a connection</summary>
+            <p>
+              Compare the reader’s activation on the same prompt with the writer
+              active and zeroed.
+            </p>
+            <form id="edgeForm">
+              <label
+                >Writer → reader
+                <select id="edgeSelect"></select
+              ></label>
+              <label
+                >Prompt
+                <textarea id="edgePrompt" rows="2" maxlength="8192" required>
+Who are you?</textarea
+                >
+              </label>
+              <button disabled>Ablate writer</button>
+            </form>
+            <div id="edgeResult" aria-live="polite"></div>
+          </details>
           <div id="neighbors" aria-live="polite"></div>
           <details>
             <summary>Connected attention heads</summary>
