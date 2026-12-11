@@ -167,7 +167,7 @@ uv run hfne serve runs/verification/lyra.db --depth-dir runs/verification/depth 
   --survey reference-depth=runs/reference-depth
 ```
 
-A named survey keeps its own layer table, rollouts and random controls at `/studies/reference-depth/`. The 32-layer Spark sample uses independent neuron IDs at each layer and the sweep-prompt calibration. These choices are recorded in the saved databases.
+A named survey keeps its own layer table, rollouts and random controls at `/studies/reference-depth/`. This four-layer Spark study contains 17,936 verified rollouts. Select L4 N3564 and compare the orange prompt at −0.7 and +0.5 to see the shift from color to aircraft. The separate 32-layer sample uses eight independently selected neurons per layer and the sweep-prompt calibration. [Explore the four-layer results](http://127.0.0.1:8791/studies/reference-depth/?layer=4&neuron=3564) · [Explore the 32-layer results](http://127.0.0.1:8791/studies/matched-depth/)
 
 Use `uv run python scripts/check_study.py --embeddings runs/depth/L*.db` to check every saved condition, output trace and UMAP row ID. `--corpus PATH` checks the completed corpus against its pinned samples. `scripts/compare_caps.py SHORT.db LONG.db` measures Spearman correlation, top-neuron overlap and exact short-run token prefixes for two otherwise matched sweeps.
 

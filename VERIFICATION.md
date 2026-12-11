@@ -55,14 +55,14 @@ On the GB10, the default whole-block Qwen3.5 GDN prefill produced different argm
 
 We tested whether batching also changes the scale of an intervention. Lyra's original HF calibration and the Spark sampler produced identical inputs from pinned FineWeb-Edu and UltraChat revisions. Each column below measures the median post-block residual norm at the same 212,784 noninitial positions in 208 windows of 1,024 tokens. The first two columns use Lyra's `neuron_stats.py` on this Spark, changing only the number of windows per forward pass. [Original calibration](https://github.com/lyramakesmusic/neuron-explorer/blob/7ec363d2d9686802a1b4aa7c6d8a2627b1759159/sweep/neuron_stats.py)
 
-| Layer | Lyra HF, batch 1 | Lyra HF, batch 16 | Explorer FLA, batch 16 |
-|---:|---:|---:|---:|
-| 4 | 5.4465 | 5.3215 | 5.4467 |
-| 9 | 8.2519 | 7.8444 | 8.2524 |
-| 13 | 9.6444 | 9.1172 | 9.6447 |
-| 17 | 12.0118 | 11.4631 | 12.0124 |
+| Layer | Lyra HF, batch 1 | Lyra HF, batch 16 | Explorer FLA, batch 1 (used for sweeps) | Explorer FLA, batch 16 |
+|---:|---:|---:|---:|---:|
+| 4 | 5.4465 | 5.3215 | 5.4467 | 5.4467 |
+| 9 | 8.2519 | 7.8444 | 8.2528 | 8.2524 |
+| 13 | 9.6444 | 9.1172 | 9.6441 | 9.6447 |
+| 17 | 12.0118 | 11.4631 | 12.0113 | 12.0124 |
 
-Lyra's original HF code at batch 16 lowered the medians by **2.30–5.47%** relative to its own single-window result on this machine. The explorer at batch 16 stayed within **0.006%** of those single-window values. At a fixed relative dose, the injected vector's norm scales directly with this median. The HF–vLLM and HF–gne comparisons above supplied identical medians to both engines, so this calibration effect cannot explain the rollout differences in those experiments. The receipts are `reference/depth-window-check.json`, `reference/depth-original-quantiles.json`, `reference/depth-original-single.json` and `reference/depth-native-batch16.json` under `runs/verification/`.
+Lyra's original HF code at batch 16 lowered the medians by **2.30–5.47%** relative to its own single-window result on this machine. Changing the explorer's batch size from 1 to 16 moved its medians by at most **0.0093%**. At batch 16 it stayed within **0.006%** of Lyra's single-window result. At a fixed relative dose, the injected vector's norm scales directly with this median. The HF–vLLM and HF–gne comparisons above supplied identical medians to both engines, so this calibration effect cannot explain the rollout differences in those experiments. The input and four-way measurement receipts are `runs/verification/reference/depth-window-check.json` and `depth-batch-comparison.json`.
 
 ## Full-layer execution
 
@@ -83,5 +83,16 @@ Across the complete Qwen3.5 model, **13,713,137 of 13,713,408** entries in the H
 The complete FineFineWeb index covers 20,082,480 noninitial positions in 58,409 documents. At the pinned revision, Lyra's original sampler independently selected the same 67 domains, 200 shards and source URLs, and every one of the 20,140,889 input token IDs matched. The Spark indexed all 294,912 Qwen3.5 MLP neurons, keeping 48 positive and 48 negative extrema per domain. L22 N2742 ranged from −9.5 to +28.625, with mean −0.1011 and standard deviation 0.2767. Its signed peak examples passed the per-token trace and distinct-document checks through the deployed API.
 
 The matched survey produced **5,248 rollouts and 1,089,685 generated tokens across all 32 layers**, with eight neurons and eight controls per layer. Separate targeted L20 and L27 studies saved 144 and 124 rollouts at the same 256-token cap, including both endpoints above. Every saved condition, token trace and embedding row in those studies passed the integrity audit.
+
+We also ran the four-layer example from Lyra's README. All four layers used the same 384 IDs from its seeded sampler, 64 Gaussian controls, ten steering conditions and four baselines. The Spark stored **17,936 rollouts and 3,624,155 generated tokens**. Every condition, token trace and rollout embedding row passed verification. Chromium followed the layer 9 leader from the four-layer table to its responses and opened its 4,484-point scatterplot. [Browse the four-layer study](http://127.0.0.1:8791/studies/reference-depth/)
+
+| Layer | Neurons above control P95 / 384 | Above strongest control / 384 | Top neuron | Top mass / strongest control | Behavior at +0.8 |
+|---:|---:|---:|---:|---:|---|
+| 4 | 126 | 72 | 3564 | 30.159 / 13.607 | Orange and Snake prompts both elicit descriptions of aircraft. |
+| 9 | 67 | 28 | 9000 | 25.312 / 14.855 | The orange response says the assistant cannot verify colors. |
+| 13 | 59 | 10 | 2859 | 32.784 / 16.880 | Repeats “each”, “almost” and “all” in the orange response. |
+| 17 | 54 | 21 | 8219 | 34.198 / 15.402 | Treats both identity and color as matters of personal taste. |
+
+L13 N2859 illustrates how to read the green scale. Several unrelated prompts collapse into the same small vocabulary, earning a high word-cluster mass even when the text loses coherence. L4 N3564 also has high mass, with a recognizable aircraft theme across prompts. The stored rollouts distinguish the two effects.
 
 All **35 tests passed** on the Spark with the real-checkpoint regression enabled. Chromium followed the two-hop map, opened stored responses and both reference engines’ paired text, selected real UMAP points, inspected attention matrices and completed two live turns of three-column chat. Mobile checks used a 390-pixel viewport. [Feature-by-feature checks, independent attention comparisons and outstanding Claude dependencies](PARITY.md)
