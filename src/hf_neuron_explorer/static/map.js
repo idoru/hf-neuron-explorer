@@ -1,5 +1,10 @@
 // Each texture has exactly one dot per MLP column. Projecting whole sheets keeps
 // orbit and picking inexpensive even with hundreds of thousands of neurons.
+import { mapCamera } from "./map-camera.js";
+export const LINKED_LAYERS = -2;
+export const endpointName = ([layer, id, kind]) =>
+  "L" + layer + (kind === "head" ? " H" : " N") + id;
+
 export function layerMap(
   canvas,
   config,
@@ -9,6 +14,8 @@ export function layerMap(
   onLayer,
   onHead,
   onEdges,
+  onInspect,
+  onFit,
 ) {
   const ctx = canvas.getContext("2d");
   let heat = null,
@@ -71,70 +78,131 @@ export function layerMap(
     edges = [],
     dots = [],
     labels = [];
-  let zoom = 1,
-    angle = 0.6,
-    pitch = 0.28,
-    panX = 0,
-    panY = 0,
-    focus = config.layer,
+  let focus = config.layer,
+    spacing = 1,
+    inspected = null,
+    hoveredEdge = null,
+    paths = [],
     transforms = [],
     selection = null,
     marker = null;
   let headSpecs = [],
     headDots = [],
-    arrows = [],
     overlay = [],
     headValues = {},
     headSelection = null;
-  let drag = null,
-    moved = false;
+  const camera = mapCamera(canvas, {
+    draw,
+    flat: () => focus >= 0,
+    fit: onFit,
+    center: centerSelected,
+    hover(pos) {
+      const item = pos && hit(pos);
+      const edge = item?.edge ?? null;
+      if (hoveredEdge !== edge) {
+        hoveredEdge = edge;
+        draw();
+      }
+      canvas.classList.toggle("onLink", Boolean(edge || item?.endpoint));
+      onHover(item?.labelOnly ? null : item);
+    },
+    pick(pos) {
+      const item = hit(pos);
+      if (!item) return;
+      if (item.edge) onInspect(item.edge);
+      else if (item.labelOnly) onLayer(item.layer);
+      else if (item.head !== undefined) onHead(item.layer, item.head);
+      else onPick(item.layer, item.n);
+    },
+  });
+
   function draw() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
       dpr = devicePixelRatio || 1;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+    if (!w || !h) return;
+    if (canvas.width !== Math.round(w * dpr))
+      canvas.width = Math.round(w * dpr);
+    if (canvas.height !== Math.round(h * dpr))
+      canvas.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
     transforms = [];
     dots = [];
     labels = [];
     headDots = [];
-    arrows = [];
+    paths = [];
     marker = null;
-    for (const sheet of sheets) {
+    const activeEdges = inspected ? [inspected] : edges;
+    const involved = new Set(
+      activeEdges.flatMap((e) => [e.source[0], e.target[0]]),
+    );
+    if (!inspected && selection) involved.add(selection.layer);
+    const visible =
+      focus >= 0
+        ? [sheets[focus]]
+        : inspected || focus === LINKED_LAYERS
+          ? sheets.filter((s) => involved.has(s.layer))
+          : sheets;
+    const { angle, pitch, zoom } = camera;
+    const anchorIndex = visible.findIndex((s) => s.layer === selection?.layer);
+    const anchor =
+      inspected || anchorIndex < 0 || visible.length < 2
+        ? 0.5
+        : anchorIndex / (visible.length - 1);
+    const span = h * (visible.length === 2 ? 0.57 : 0.8);
+    const nominalSide = Math.min(w * 0.56, h * 0.56);
+    // Keep air between adjacent planes at the fitted angle, including dense model overviews.
+    const flatten = Math.min(
+      1,
+      span / Math.max(1, visible.length - 1) / (nominalSide * 0.45),
+    );
+    for (const [index, sheet] of visible.entries()) {
       const { layer, tile, cols } = sheet;
-      if (focus >= 0 && focus !== layer) continue;
-      const t = layer / Math.max(1, sheets.length - 1);
+      const t = visible.length === 1 ? 0.5 : index / (visible.length - 1);
       const side =
         (focus >= 0
           ? Math.min(w * 0.84, h * 0.84)
-          : Math.min(w * 0.5, h * 0.54) * (0.69 + 0.31 * t)) * zoom;
+          : nominalSide * (0.86 + 0.14 * t)) * zoom;
       const sx = side / tile.width,
         sy = side / tile.height;
       const co = Math.cos(angle),
         si = Math.sin(angle);
       const a = focus >= 0 ? sx : sx * co,
-        b = focus >= 0 ? 0 : sx * si * Math.sin(pitch);
+        b = focus >= 0 ? 0 : sx * si * Math.sin(pitch) * flatten;
       const c = focus >= 0 ? 0 : -sy * si,
-        d = focus >= 0 ? sy : sy * co * Math.sin(pitch);
-      const x = w / 2 + panX + (focus >= 0 ? 0 : (t - 0.5) * 0.25 * w * zoom);
+        d = focus >= 0 ? sy : sy * co * Math.sin(pitch) * flatten;
+      const x =
+        w / 2 + camera.x + (focus >= 0 ? 0 : (t - 0.5) * 0.15 * w * zoom);
       const y =
         h / 2 +
-        panY +
-        (focus >= 0 ? 0 : (t - 0.5) * 0.77 * h * zoom * Math.cos(pitch));
+        camera.y +
+        (focus >= 0
+          ? 0
+          : ((t - anchor) * spacing + anchor - 0.5) *
+            span *
+            zoom *
+            Math.cos(pitch));
       const tx = x - (a * tile.width + c * tile.height) / 2,
         ty = y - (b * tile.width + d * tile.height) / 2;
       const matrix = new DOMMatrix([a, b, c, d, tx, ty]);
       transforms.push({ sheet, matrix, inverse: matrix.inverse() });
       ctx.save();
       ctx.transform(a, b, c, d, tx, ty);
-      if (focus < 0 && edges.length)
-        ctx.globalAlpha = runs.has(layer) ? 0.72 : 0.24;
+      if (focus < 0 && activeEdges.length)
+        ctx.globalAlpha = involved.has(layer) ? 0.85 : 0.2;
       ctx.drawImage(tile, 0, 0);
       ctx.strokeStyle = runs.has(layer) ? "#a8e5ba" : "#4b656b";
       ctx.lineWidth = 1 / sx;
       ctx.strokeRect(0, 0, tile.width, tile.height);
-      if (selection?.layer === layer) {
+      if (
+        selection?.layer === layer &&
+        (!inspected ||
+          [inspected.source, inspected.target].some(
+            ([l, id, kind]) =>
+              l === layer && id === selection.n && kind !== "head",
+          ))
+      ) {
         const cell = sheet.cells?.[selection.n] ?? selection.n;
         marker = matrix.transformPoint({
           x: (cell % cols) * 4 + 2,
@@ -168,24 +236,41 @@ export function layerMap(
           headDots.push({ x: pt.x, y: pt.y, layer, head });
         }
       }
-      if (focus >= 0 || layer % 5 === 0 || runs.has(layer)) {
-        const point = matrix.transformPoint({ x: 0, y: tile.height });
-        ctx.fillStyle = runs.has(layer) ? "#b6ecc9" : "#90a5a9";
-        ctx.font = "10px monospace";
-        ctx.fillText("L" + layer, point.x - 28, point.y + 2);
-        labels.push({ layer, x: point.x - 20, y: point.y - 2 });
+      if (
+        visible.length <= 12 ||
+        index % Math.max(1, Math.ceil(visible.length / 14)) === 0 ||
+        layer === selection?.layer
+      ) {
+        const left =
+          x - (Math.abs(a) * tile.width + Math.abs(c) * tile.height) / 2;
+        const lx = Math.max(2, left - 32);
+        ctx.fillStyle = layer === selection?.layer ? "#ffd088" : "#b5c9cd";
+        ctx.font = "11px monospace";
+        ctx.fillText("L" + layer, lx, y + 4);
+        labels.push({
+          layer,
+          labelOnly: true,
+          x: lx - 2,
+          y: y - 8,
+          w: 28,
+          h: 17,
+        });
       }
     }
-    if (focus < 0 && edges.length) {
+    const callouts = new Map();
+    if (focus < 0 && activeEdges.length) {
       const centers = new Map();
       const headsById = new Map(
         headDots.map((dot) => [dot.layer + "/" + dot.head, dot]),
       );
+      const byLayer = new Map(transforms.map((tr) => [tr.sheet.layer, tr]));
       function center([layer, n, kind]) {
         const key = layer + "/" + n;
         if (kind === "head") return headsById.get(key);
         if (!centers.has(key)) {
-          const { sheet, matrix } = transforms[layer];
+          const tr = byLayer.get(layer);
+          if (!tr) return null;
+          const { sheet, matrix } = tr;
           const cell = sheet.cells?.[n] ?? n;
           const p = matrix.transformPoint({
             x: (cell % sheet.cols) * 4 + 2,
@@ -195,7 +280,13 @@ export function layerMap(
         }
         return centers.get(key);
       }
-      for (const e of edges) {
+      const emphasized = inspected || hoveredEdge;
+      let landing = null;
+      const ordered =
+        hoveredEdge && !inspected
+          ? [...activeEdges.filter((e) => e !== hoveredEdge), hoveredEdge]
+          : activeEdges;
+      for (const e of ordered) {
         const a = center(e.source),
           b = center(e.target);
         if (!a || !b) continue;
@@ -205,11 +296,19 @@ export function layerMap(
           : e.sign > 0
             ? "#f8c971"
             : "#ef86c2";
-        ctx.globalAlpha = e.hop === 1 ? 0.95 : 0.45;
-        ctx.lineWidth = e.hop === 1 ? 2 : 1;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.bezierCurveTo(
+        const highlight = e === emphasized;
+        if (highlight) landing = { point: b, color: ctx.strokeStyle };
+        ctx.globalAlpha = highlight
+          ? 1
+          : emphasized
+            ? 0.16
+            : e.hop === 1
+              ? 0.95
+              : 0.4;
+        ctx.lineWidth = highlight ? 3.2 : e.hop === 1 ? 2 : 1;
+        const path = new Path2D();
+        path.moveTo(a.x, a.y);
+        path.bezierCurveTo(
           a.x,
           a.y + (b.y - a.y) * 0.45,
           b.x,
@@ -217,8 +316,16 @@ export function layerMap(
           b.x,
           b.y,
         );
-        ctx.stroke();
-        if (e.hop === 1 && Math.hypot(b.x - a.x, b.y - a.y) > 24) {
+        ctx.stroke(path);
+        paths.push({ path, edge: e, a, b });
+        if (highlight || (!emphasized && activeEdges.length <= 8)) {
+          callouts.set(endpointName(e.source), a);
+          callouts.set(endpointName(e.target), b);
+        }
+        if (
+          (e.hop === 1 || highlight) &&
+          Math.hypot(b.x - a.x, b.y - a.y) > 24
+        ) {
           const x = (a.x + b.x) / 2,
             y = (a.y + b.y) / 2;
           // Tangent of this cubic at its midpoint.
@@ -231,13 +338,6 @@ export function layerMap(
           ctx.lineTo(-3, 3);
           ctx.closePath();
           ctx.fill();
-          arrows.push({
-            x,
-            y,
-            edge: e,
-            layer: b.layer,
-            ...(b.head !== undefined ? { head: b.head } : { n: b.n }),
-          });
         }
         ctx.restore();
       }
@@ -248,23 +348,25 @@ export function layerMap(
         ctx.fillStyle = "#f0f6f3";
         ctx.fill();
       }
+      if (landing) {
+        ctx.beginPath();
+        ctx.arc(landing.point.x, landing.point.y, 7, 0, 2 * Math.PI);
+        ctx.strokeStyle = landing.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.lineWidth = 1;
+      }
     }
     if (marker) {
       ctx.beginPath();
       ctx.arc(marker.x, marker.y, 3.5, 0, 2 * Math.PI);
       ctx.fillStyle = "#ffd088";
       ctx.fill();
-      ctx.font = "11px monospace";
-      const label = "N" + selection.n;
-      ctx.fillStyle = "#182024";
-      ctx.fillRect(
-        marker.x + 6,
-        marker.y - 12,
-        ctx.measureText(label).width + 8,
-        18,
-      );
-      ctx.fillStyle = "#ffd088";
-      ctx.fillText(label, marker.x + 10, marker.y + 1);
+      callouts.set(endpointName([selection.layer, selection.n]), {
+        x: marker.x,
+        y: marker.y,
+        ...selection,
+      });
     }
     for (const row of overlay) {
       const tr = transforms.find((t) => t.sheet.layer === row.layer);
@@ -278,32 +380,98 @@ export function layerMap(
       ctx.fillStyle = row.value < 0 ? "#ef86c2" : "#ffcc75";
       ctx.fillRect(point.x - 2, point.y - 2, 4, 4);
     }
-  }
-  function hit(e) {
-    const bounds = canvas.getBoundingClientRect();
-    const pos = { x: e.clientX - bounds.left, y: e.clientY - bounds.top };
-    if (
-      focus < 0 &&
-      marker &&
-      Math.hypot(pos.x - marker.x, pos.y - marker.y) < 5
-    )
-      return { ...selection, ...pos };
-    for (const dot of dots) {
-      if (Math.hypot(dot.x - pos.x, dot.y - pos.y) < 6)
-        return { ...dot, ...pos };
+    // Leader lines keep a label attached to its cell when nearby endpoints need different lanes.
+    ctx.font = "11px monospace";
+    const occupied = [];
+    for (const [name, p] of callouts) {
+      if (p.x < 0 || p.y < 0 || p.x > w || p.y > h) continue;
+      const width = ctx.measureText(name).width + 10;
+      let box;
+      for (const dy of [-10, 12, -31, 32, -51, 52]) {
+        for (const dx of [10, -width - 10]) {
+          const x = Math.max(1, Math.min(w - width - 1, p.x + dx)),
+            y = Math.max(1, Math.min(h - 19, p.y + dy));
+          if (
+            occupied.every(
+              (r) =>
+                x + width + 2 < r.x ||
+                x > r.x + r.w + 2 ||
+                y + 19 < r.y ||
+                y > r.y + 19,
+            )
+          ) {
+            box = { x, y, w: width, h: 18 };
+            break;
+          }
+        }
+        if (box) break;
+      }
+      if (!box) continue;
+      occupied.push(box);
+      const selected = p.layer === selection?.layer && p.n === selection?.n;
+      ctx.strokeStyle = selected ? "#ffd088" : "#a4c1c5";
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(Math.max(box.x, Math.min(p.x, box.x + width)), box.y + 9);
+      ctx.stroke();
+      ctx.fillStyle = "#142025";
+      ctx.fillRect(box.x, box.y, width, 18);
+      ctx.strokeRect(box.x + 0.5, box.y + 0.5, width - 1, 17);
+      ctx.fillStyle = selected ? "#ffd088" : "#e3f0f1";
+      ctx.fillText(name, box.x + 5, box.y + 13);
+      labels.push({
+        layer: p.layer,
+        n: p.n,
+        head: p.head,
+        endpoint: true,
+        ...box,
+      });
     }
-    const arrow = arrows.find((p) => Math.hypot(p.x - pos.x, p.y - pos.y) < 6);
-    if (arrow) return { ...arrow, ...pos };
+  }
+  function hit(pos) {
+    const label = labels.findLast(
+      (r) =>
+        pos.x >= r.x &&
+        pos.x <= r.x + r.w &&
+        pos.y >= r.y &&
+        pos.y <= r.y + r.h,
+    );
+    if (label && (!label.labelOnly || focus < 0)) return { ...label, ...pos };
+    if (marker && Math.hypot(pos.x - marker.x, pos.y - marker.y) < 6)
+      return { ...selection, ...pos, endpoint: true };
     let closest = null,
-      dist = focus < 0 ? 6 : 20;
+      distance = 7;
+    for (const dot of dots) {
+      const d = Math.hypot(dot.x - pos.x, dot.y - pos.y);
+      if (d < distance) {
+        closest = dot;
+        distance = d;
+      }
+    }
+    if (closest) return { ...closest, ...pos, endpoint: true };
+    distance = focus < 0 ? 3 : 5;
     for (const head of headDots) {
-      const d = (head.x - pos.x) ** 2 + (head.y - pos.y) ** 2;
-      if (d < dist) {
-        dist = d;
+      const d = Math.hypot(head.x - pos.x, head.y - pos.y);
+      if (d < distance) {
+        distance = d;
         closest = head;
       }
     }
     if (closest) return { ...closest, ...pos };
+    // Paths use CSS pixels even when the canvas backing store is high DPI.
+    ctx.save();
+    ctx.resetTransform();
+    ctx.lineWidth = 11;
+    const link = paths.findLast(
+      ({ path, a, b }) =>
+        pos.x >= Math.min(a.x, b.x) - 6 &&
+        pos.x <= Math.max(a.x, b.x) + 6 &&
+        pos.y >= Math.min(a.y, b.y) - 6 &&
+        pos.y <= Math.max(a.y, b.y) + 6 &&
+        ctx.isPointInStroke(path, pos.x, pos.y),
+    );
+    ctx.restore();
+    if (link) return { edge: link.edge, ...pos };
     for (let i = transforms.length - 1; i >= 0; i--) {
       const { sheet, inverse } = transforms[i],
         p = inverse.transformPoint(pos);
@@ -320,85 +488,34 @@ export function layerMap(
     }
     return null;
   }
-  function scale(factor) {
-    zoom = Math.max(0.5, Math.min(5, zoom * factor));
-    draw();
-  }
-  canvas.onwheel = (e) => {
-    e.preventDefault();
-    scale(e.deltaY > 0 ? 0.9 : 1.1);
-    onHover(null);
-  };
-  canvas.onpointerdown = (e) => {
-    drag = {
-      x: e.clientX,
-      y: e.clientY,
-      a: angle,
-      p: pitch,
-      px: panX,
-      py: panY,
-      pan: focus >= 0 || e.shiftKey || e.button === 2,
-    };
-    moved = false;
-    canvas.setPointerCapture(e.pointerId);
-  };
-  canvas.onpointermove = (e) => {
-    if (
-      drag &&
-      (moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 3)
-    ) {
-      moved = true;
-      if (drag.pan) {
-        panX = drag.px + e.clientX - drag.x;
-        panY = drag.py + e.clientY - drag.y;
-      } else {
-        angle = drag.a + (e.clientX - drag.x) * 0.008;
-        pitch = Math.max(
-          0.08,
-          Math.min(1.42, drag.p + (e.clientY - drag.y) * 0.006),
-        );
-      }
-      draw();
-      onHover(null);
-    } else if (!drag) onHover(hit(e));
-  };
-  canvas.onpointerup = (e) => {
-    if (!moved && drag) {
-      const rect = canvas.getBoundingClientRect();
-      const label = labels.find(
-        (p) =>
-          Math.abs(e.clientX - rect.left - p.x) < 10 &&
-          Math.abs(e.clientY - rect.top - p.y) < 6,
-      );
-      if (label && focus < 0) onLayer(label.layer);
-      else {
-        const p = hit(e);
-        if (p && p.head !== undefined) onHead(p.layer, p.head);
-        else if (p) onPick(p.layer, p.n);
-      }
-    }
-    drag = null;
-  };
-  canvas.onpointercancel = () => {
-    drag = null;
-  };
-  canvas.oncontextmenu = (e) => e.preventDefault();
   function centerSelected() {
-    if (!selection || !marker) return;
-    const factor = Math.max(1, 2.4 / zoom),
-      cx = canvas.clientWidth / 2,
-      cy = canvas.clientHeight / 2;
-    panX = (panX + cx - marker.x) * factor;
-    panY = (panY + cy - marker.y) * factor;
-    zoom *= factor;
-    draw();
+    if (!marker && inspected && selection) onInspect(null);
+    if (marker) camera.centerOn(marker);
   }
-  canvas.ondblclick = centerSelected;
-  canvas.onpointerleave = () => onHover(null);
   new ResizeObserver(draw).observe(canvas);
   return {
-    scale,
+    scale: camera.scale,
     centerSelected,
+    setDragMode(mode) {
+      camera.mode = mode;
+    },
+    setSpacing(value) {
+      spacing = value;
+      draw();
+    },
+    fit() {
+      camera.reset();
+      spacing = 1;
+      hoveredEdge = null;
+      draw();
+    },
+    inspect(edge) {
+      inspected = edge;
+      hoveredEdge = null;
+      spacing = 1;
+      camera.reset();
+      draw();
+    },
     heads(specs) {
       headSpecs = specs;
       draw();
@@ -424,21 +541,24 @@ export function layerMap(
     },
     edges(value) {
       edges = value;
+      inspected = hoveredEdge = null;
       onEdges(focus < 0 ? edges : []);
       draw();
     },
     focus(layer) {
       focus = layer;
+      spacing = 1;
+      inspected = hoveredEdge = null;
       onEdges(focus < 0 ? edges : []);
-      zoom = 1;
-      angle = 0.6;
-      pitch = 0.28;
-      panX = panY = 0;
+      camera.reset();
       draw();
     },
     select(layer, n) {
+      const changed =
+        selection && (selection.layer !== layer || selection.n !== n);
       selection = { layer, n };
-      draw();
+      if (changed && (focus === LINKED_LAYERS || inspected)) onFit();
+      else draw();
     },
   };
 }

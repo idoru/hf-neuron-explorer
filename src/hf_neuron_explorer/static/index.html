@@ -48,18 +48,50 @@
           >
           <button id="web">Trace selected neuron</button>
         </div>
-        <div class="map" id="stage">
-          <canvas
-            id="map"
-            aria-label="Map of MLP neurons by layer and neuron ID"
-            aria-describedby="coverage"
-          ></canvas>
-          <div id="tip" hidden></div>
-          <div class="mapControls">
-            <button id="out" title="Zoom out">−</button
-            ><button id="in" title="Zoom in">+</button
-            ><button id="centerNeuron">Center neuron</button
-            ><button id="reset">Reset view</button>
+        <div class="mapViewport" id="mapViewport">
+          <div class="mapConnection" id="mapConnection" hidden>
+            <label for="inspectLink">Inspect link</label>
+            <select id="inspectLink"></select>
+          </div>
+          <div class="map" id="stage">
+            <canvas
+              id="map"
+              tabindex="0"
+              aria-label="Map of MLP neurons by layer and neuron ID"
+              aria-describedby="coverage mapHelp"
+            ></canvas>
+            <div id="tip" hidden></div>
+          </div>
+          <div class="mapControls" role="group" aria-label="Layer map controls">
+            <label id="dragControl" hidden
+              >Drag
+              <select id="dragMode">
+                <option value="orbit">Orbit</option>
+                <option value="pan">Pan</option>
+              </select>
+            </label>
+            <label id="spacingControl" hidden
+              >Layer spacing
+              <input
+                id="spacing"
+                type="range"
+                min="0.7"
+                max="4"
+                step="0.1"
+                value="1"
+              />
+              <output for="spacing" id="spacingValue">1×</output>
+            </label>
+            <div class="zoomControls">
+              <button id="out" aria-label="Zoom out" title="Zoom out">−</button>
+              <button id="in" aria-label="Zoom in" title="Zoom in">+</button>
+            </div>
+            <button id="centerNeuron">Center neuron</button>
+            <button id="reset">Fit view</button>
+            <button id="expandMap" hidden>Expand map</button>
+          </div>
+          <div class="mapGuide">
+            <span id="mapExtent" hidden></span><span id="mapHelp"></span>
           </div>
         </div>
         <section id="scatterPanel" hidden>

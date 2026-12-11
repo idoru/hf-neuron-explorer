@@ -1,4 +1,4 @@
-import { layerMap } from "./map.js";
+import { layerMap, LINKED_LAYERS, endpointName } from "./map.js";
 import { workbench } from "./workbench.js";
 import { language } from "./language.js";
 import { transportReadout } from "./transport.js";
@@ -168,6 +168,7 @@ async function start() {
   $("model").textContent =
     config.model.split("/").pop() + " · " + config.widths.length + " layers";
   focus.add(new Option("Cross-layer map", "-1"));
+  focus.add(new Option("Linked layers", String(LINKED_LAYERS)));
   config.widths.forEach((_, i) => {
     const label = runs.has(i) ? "sweep results" : "unswept";
     focus.add(new Option("Layer " + i + " · " + label, i));
@@ -475,13 +476,11 @@ async function start() {
       const tip = $("tip");
       tip.hidden = false;
       if (p.edge) {
-        const endpoint = ([l, id, kind]) =>
-          "L" + l + (kind === "head" ? " H" : " N") + id;
         const edge = p.edge;
         tip.textContent =
-          endpoint(edge.source) +
+          endpointName(edge.source) +
           " → " +
-          endpoint(edge.target) +
+          endpointName(edge.target) +
           (edge.role
             ? " · " + edge.role.toUpperCase()
             : edge.sign > 0
@@ -490,8 +489,12 @@ async function start() {
           (Number.isFinite(edge.z) ? " · z " + edge.z.toFixed(1) : "");
       } else
         tip.textContent = "L" + p.layer + " H" + p.head + " · attention head";
-      tip.style.left = Math.max(0, p.x - 60) + "px";
-      tip.style.top = Math.max(0, p.y - 35) + "px";
+      tip.style.left =
+        Math.max(
+          0,
+          Math.min(p.x + 10, $("stage").clientWidth - tip.offsetWidth - 4),
+        ) + "px";
+      tip.style.top = Math.max(0, p.y - tip.offsetHeight - 8) + "px";
       return;
     }
     if (p && hoverPoint?.layer === p.layer && hoverPoint.n === p.n) return;
@@ -516,6 +519,44 @@ async function start() {
       Math.max(0, Math.min(p.y + 12, $("stage").clientHeight - 80)) + "px";
     hoverTimer = setTimeout(hoverLens, 450);
   }
+  const inspectLink = $("inspectLink");
+  let displayedEdges = [];
+  function resetSpacingControl() {
+    $("spacing").value = 1;
+    $("spacingValue").value = "1×";
+  }
+  function fitMap() {
+    resetSpacingControl();
+    map.fit();
+    hover(null);
+  }
+  function mapHelp(edge) {
+    const visibleLayers = edge
+      ? new Set([edge.source[0], edge.target[0]]).size
+      : +focus.value === LINKED_LAYERS
+        ? new Set([
+            layer,
+            ...displayedEdges.flatMap((e) => [e.source[0], e.target[0]]),
+          ]).size
+        : config.widths.length;
+    $("mapExtent").hidden = +focus.value >= 0;
+    $("mapExtent").textContent =
+      visibleLayers + " / " + config.widths.length + " layers";
+    $("spacing").disabled = visibleLayers < 2;
+    $("mapHelp").textContent = edge
+      ? "The ring marks the destination. Click either endpoint label to follow it."
+      : +focus.value >= 0
+        ? "Drag to pan. Scroll or pinch to zoom."
+        : "Scroll or pinch to zoom. Click a line to isolate its endpoints.";
+  }
+  function inspect(edge) {
+    inspectLink.value = String(displayedEdges.indexOf(edge));
+    $("spacing").max = edge ? "1.5" : "4";
+    resetSpacingControl();
+    map.inspect(edge);
+    mapHelp(edge);
+    hover(null);
+  }
   const map = layerMap(
     $("map"),
     config,
@@ -525,11 +566,36 @@ async function start() {
     openLayer,
     (l, h) => bench.mapHead(l, h),
     (edges) => {
+      displayedEdges = edges;
+      $("spacing").max = "4";
+      const options = edges.map((edge, i) => {
+        const sign = edge.role?.toUpperCase() || (edge.sign > 0 ? "+" : "−");
+        const z = Number.isFinite(edge.z) ? " · z " + edge.z.toFixed(1) : "";
+        return new Option(
+          endpointName(edge.source) +
+            " → " +
+            endpointName(edge.target) +
+            " · " +
+            sign +
+            z,
+          i,
+        );
+      });
+      inspectLink.replaceChildren(
+        new Option("All connections", "-1"),
+        ...options,
+      );
+      $("mapConnection").hidden = !edges.length;
+      mapHelp(null);
       const roles = edges.some((e) => e.role);
       $("edgeKey").hidden = !edges.length || roles;
       $("roleKey").hidden = !roles;
     },
+    inspect,
+    fitMap,
   );
+  inspectLink.onchange = () =>
+    inspect(displayedEdges[+inspectLink.value] || null);
   const bench = workbench({
     get: $,
     el: node,
@@ -563,7 +629,9 @@ async function start() {
   }
   function viewLayer(id) {
     focus.value = String(id);
+    resetSpacingControl();
     map.focus(id);
+    $("dragControl").hidden = $("spacingControl").hidden = id >= 0;
     hover(null);
     if (runs.has(id)) {
       $("coverage").textContent =
@@ -572,10 +640,7 @@ async function start() {
         config.widths[id].toLocaleString() +
         " neurons scored";
     } else if (id < 0) {
-      $("coverage").textContent =
-        "Measured layers " +
-        measuredRanges() +
-        " · Drag to rotate · Shift-drag to pan";
+      $("coverage").textContent = "Measured layers " + measuredRanges();
     } else {
       $("coverage").textContent =
         "Unswept layer · Select a neuron for live lenses or chat";
@@ -644,6 +709,7 @@ async function start() {
     pick(l, neuron);
   }
   function openLayer(id) {
+    if (id === LINKED_LAYERS && !$("hops").selectedIndex) $("hops").value = "1";
     viewLayer(id);
     if (id >= 0 && id !== layer) {
       pick(
@@ -736,11 +802,12 @@ async function start() {
   };
   $("web").onclick = () => {
     if (!$("hops").selectedIndex) $("hops").value = "1";
-    viewLayer(-1);
+    viewLayer(LINKED_LAYERS);
     document.querySelector('[data-tab="connections"]').click();
   };
   $("hops").onchange = () => {
-    if (+$("hops").value) viewLayer(-1);
+    if (+$("hops").value && +focus.value >= 0) viewLayer(LINKED_LAYERS);
+    else if (!+$("hops").value && +focus.value === LINKED_LAYERS) viewLayer(-1);
     refreshGraph();
   };
   $("lensFind").hidden = !published_atlas;
@@ -823,9 +890,31 @@ async function start() {
   $("in").onclick = () => map.scale(1.25);
   $("out").onclick = () => map.scale(0.8);
   $("centerNeuron").onclick = () => map.centerSelected();
-  $("reset").onclick = () => {
-    openLayer(config.layer);
+  $("reset").onclick = fitMap;
+  $("dragMode").onchange = () => map.setDragMode($("dragMode").value);
+  $("spacing").oninput = () => {
+    const value = +$("spacing").value;
+    $("spacingValue").value = value + "×";
+    map.setSpacing(value);
   };
+  const viewport = $("mapViewport");
+  $("expandMap").hidden =
+    !document.fullscreenEnabled || !viewport.requestFullscreen;
+  $("expandMap").onclick = async () => {
+    try {
+      if (document.fullscreenElement === viewport)
+        await document.exitFullscreen();
+      else await viewport.requestFullscreen();
+    } catch (err) {
+      error(err);
+    }
+  };
+  document.addEventListener("fullscreenchange", () => {
+    $("expandMap").textContent =
+      document.fullscreenElement === viewport
+        ? "Exit expanded map"
+        : "Expand map";
+  });
   $("jump").onsubmit = (e) => {
     e.preventDefault();
     const val = $("jump").elements[0].value.trim(),
@@ -981,13 +1070,14 @@ async function start() {
       }
     }
   };
-  viewLayer(runs.size > 1 ? -1 : config.layer);
+  viewLayer(runs.size > 1 ? LINKED_LAYERS : layer);
   const pending = [bench.ready().catch(error), pick(layer, n)];
   if (published_atlas || primary.indexed_layout) {
     $("layout").value = "writes";
     pending.push($("layout").onchange());
   }
   await Promise.all(pending);
+  if (params.get("view") === "trace") $("web").click();
 }
 language();
 start().catch(error);

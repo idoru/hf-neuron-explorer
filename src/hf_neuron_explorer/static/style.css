@@ -230,7 +230,7 @@ button:disabled {
 }
 .map {
   background: radial-gradient(ellipse at 53% 44%, #253136, #131a1e 75%);
-  height: clamp(350px, 54vh, 680px);
+  height: clamp(350px, 56vh, 720px);
   position: relative;
   overflow: hidden;
   border-block: 1px solid var(--line);
@@ -242,11 +242,79 @@ canvas {
   cursor: crosshair;
 }
 .mapControls {
-  position: absolute;
-  bottom: 12px;
-  right: 14px;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px 12px;
+  gap: 6px 10px;
+}
+.mapControls label,
+.mapConnection,
+.zoomControls {
+  display: flex;
+  align-items: center;
   gap: 4px;
+}
+.mapControls label,
+.mapConnection label,
+.mapGuide {
+  color: var(--muted);
+  font-size: 12px;
+}
+.mapControls input[type="range"] {
+  width: clamp(65px, 8vw, 100px);
+  padding: 0;
+  accent-color: var(--mint);
+}
+#spacingValue {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
+.mapConnection {
+  padding: 6px 12px;
+  gap: 10px;
+}
+.mapConnection select {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1;
+}
+.mapGuide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  padding: 0 12px 8px;
+}
+#mapExtent {
+  font-variant-numeric: tabular-nums;
+  color: var(--mint);
+}
+#map {
+  display: block;
+  cursor: grab;
+}
+#map.dragging {
+  cursor: grabbing;
+}
+#map.onLink {
+  cursor: pointer;
+}
+.mapViewport {
+  background: #172024;
+}
+.mapViewport:fullscreen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+.mapViewport:fullscreen .map {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.showEmbeddings .mapViewport {
+  display: none;
 }
 .mapControls button {
   background: #182024e8;

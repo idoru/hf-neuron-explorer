@@ -1,5 +1,22 @@
 // Translate interface chrome. Model tokens, user input, and research evidence retain their source text.
 const zh = {
+  "Linked layers": "相连层",
+  "Inspect link": "查看连接",
+  "All connections": "所有连接",
+  "Layer spacing": "层间距",
+  Drag: "拖动",
+  Orbit: "旋转",
+  Pan: "平移",
+  "Fit view": "适应视图",
+  "Zoom in": "放大",
+  "Zoom out": "缩小",
+  "Expand map": "全屏显示",
+  "Exit expanded map": "退出全屏",
+  "Drag to pan. Scroll or pinch to zoom.": "拖动平移，滚动或双指缩放。",
+  "Scroll or pinch to zoom. Click a line to isolate its endpoints.":
+    "滚动或双指缩放。点击连线可单独查看其两个端点。",
+  "The ring marks the destination. Click either endpoint label to follow it.":
+    "圆环标记连接的目标。点击任一端点标签即可继续追踪。",
   "Download investigation": "下载研究记录",
   "Download Spark verification": "下载 Spark 验证报告",
   "Test a connection": "检验连接",
@@ -223,7 +240,7 @@ function translated(s) {
   let v = zh[trimmed];
   if (
     !v &&
-    /(?:ranked|rollouts|tokens ·|sweep results|unswept|layers$|neurons scored|Drag to rotate|published index|matches$|baseline$|steered$|Ranked neurons ·|Saved neurons ·|positive|negative)/.test(
+    /(?:ranked|rollouts|tokens ·|sweep results|unswept|layers$|Measured layers|neurons scored|Drag to rotate|published index|matches$|baseline$|steered$|Ranked neurons ·|Saved neurons ·|positive|negative)/.test(
       trimmed,
     )
   ) {
