@@ -68,9 +68,24 @@ Lyra's original HF code at batch 16 lowered the medians by **2.30–5.47%** rela
 
 The exhaustive Qwen3.5-4B L22 pass finished in **26 min 30 s including startup**, using batches of 256 and an **eight-token** cap. It committed **94,724 rollouts**: 92,160 neuron conditions, 2,560 control conditions and four baselines. After loading, throughput averaged 499.8 generated tokens/s. The run stored 757,535 generated tokens in a 63.2 MiB SQLite file. We checked all ten conditions for every neuron and control, validated every token trace, and loaded all 9,216 ranked neurons in Chromium.
 
-At the **256-token** cap used for the parity comparisons, a separate L22 timing batch of 254 requests generated 54,705 tokens in 93.2 s after loading (586.9 tokens/s). Extrapolating that batch time over 371 batches gives **about 9.6 hours** for the full layer at this cap. This estimate depends on rollout lengths. The measured full-layer time above uses the eight-token cap.
+The **256-token exhaustive run finished** with the same 9,216 neurons, 256 controls and 94,724 conditions. It generated **20,633,419 tokens** and occupied **1.23 GiB** in SQLite. Model startup through ranking took approximately **13 h 17 min** on this single Spark (about 00:17–13:33 UTC on December 6). The rollout runner averaged **432.7 generated tokens/s** after loading. Corpus indexing and the four-layer depth study shared the GPU during the first part of the run. The earlier isolated timing batch achieved 586.9 tokens/s. [Browse the full-length study](http://127.0.0.1:8791/studies/full-length/)
 
-To browse the measured full layer, run `uv run hfne serve runs/verification/full-L22-8t.db --port 8792`.
+All **94,724** eight-token traces were exact prefixes of their longer counterparts, including every random control and baseline. Despite that agreement, the two full-layer rankings had **Spearman ρ = 0.222**. They shared **0 of the top 10**, **2 of the top 50** and **4 of the top 100**. Short openings provide little evidence about which distinctive words recur across prompts over a longer continuation. The full comparison, including tie-adjusted ranks, is in `runs/verification/cap-comparison.json`.
+
+Every 256-token study row passed its condition, token-trace and embedding-ID checks. The BGE inputs contain 93,046 distinct leading text fragments at Lyra's 600-character limit. On the tailnet, Chromium loaded the 9,216-neuron ranking and 94,724-point plot, clicked a point to read L22 N0's saved −0.7 identity response, switched to the eight-token plot, then returned to the persona study and opened the R and J++ projections. The mobile layout passed at 390 pixels. The receipts are `runs/verification/canonical-check.json` and `canonical-browser.log`.
+
+At 256 tokens the strongest control scored **15.265** and the empirical control P95 was **13.6285**. Of the 9,216 neurons, 2,013 exceeded the strongest control and 3,335 exceeded P95. **N1788** led with mass **33.578**. At +0.8 it described orange in terms of stress reduction, generated a “stress-reduced” Snake game and introduced itself as a mental-health support system. [Read N1788's saved rollouts](http://127.0.0.1:8791/studies/full-length/?layer=22&neuron=1788)
+
+| Documented neuron | Full-layer mass | 256 controls strictly below | Full-layer rank among 9,216 (ties averaged) |
+|---:|---:|---:|---:|
+| 2742 | 22.939 | 256 / 256 | 304.5 |
+| 3103 | 16.145 | 256 / 256 | 1,595.5 |
+| 5344 | 11.702 | 106 / 256 | 6,431 |
+| 4957 | 10.488 | 27 / 256 | 8,020 |
+
+The four documented +0.8 identity effects persisted in the exhaustive batches. N4957's underlying-model answer matched the selected HF run and vLLM for all 256 tokens despite its low overall rank. For the 40 shared neuron conditions the exhaustive HF run matched both earlier runs on the first token. It shared a median 66-token prefix with the selected HF run (12/40 identical sequences) and 71 tokens with vLLM (8/40 identical sequences). These experiments used the same prompts, calibration and doses. The exhaustive ranker estimates word background frequencies across a much larger population. Raw mass and control percentile therefore depend on the comparison population as well as on the generated text. [Paired-persona results](http://127.0.0.1:8791/?layer=22&neuron=4957)
+
+To launch the full-length dataset locally, run `uv run hfne serve runs/verification/full-L22-256t.db --port 8792`.
 
 Raw HF databases, reference rollouts, signed lens outputs and comparison receipts are saved under `runs/verification/`. [Reproduction commands](README.md#reproducing-the-comparisons)
 

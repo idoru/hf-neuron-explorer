@@ -32,11 +32,11 @@ Open [the local explorer](http://127.0.0.1:8791). A single sweep opens on its me
 
 ### Reading the Spark map
 
-On the private Spark, open the [256-token persona and depth explorer](http://127.0.0.1:8791/) or the [exhaustive eight-token L22 explorer](http://127.0.0.1:8792/). The first is suited to reading a change in voice. The second ranks all 9,216 L22 neurons under a short generation budget.
+On the private Spark, the persona explorer opens on the paired Extrali responses. For discovery across all 9,216 L22 neurons, open the 256-token exhaustive study. The eight-token study is available for comparing how much the ranking changes when generations end early. [Persona and depth explorer](http://127.0.0.1:8791/) · [Full-length L22 ranking](http://127.0.0.1:8791/studies/full-length/) · [Eight-token L22 ranking](http://127.0.0.1:8792/)
 
 The [Qwen2.5-0.5B comparison](http://127.0.0.1:8793/) opens on L15 N13. In the two reference studies, **Rollouts** shows the HF and reference ranks for the selected neuron. Expand **Lyra / vLLM** or **gne / llama.cpp** under any response to read the matched reference and its shared token-prefix length.
 
-The canonical 256-token L22 study has its own tailnet URL. Choose a neuron in its table to read the stored continuations at each dose. [Full-length L22 study](http://127.0.0.1:8791/studies/full-length/) · [Screenshot of the paired Extrali responses](docs/explorer.png)
+The full-length study contains 94,724 rollouts and 20.63 million generated tokens. Start with its top neuron, N1788. At +0.8 the orange, identity and Snake prompts all pick up stress-reduction language. Every eight-token rollout matched the start of its long counterpart, yet the two rankings shared none of their top ten neurons. [Read N1788's responses](http://127.0.0.1:8791/studies/full-length/?layer=22&neuron=1788) · [Screenshot of the paired Extrali responses](docs/explorer.png)
 
 1. Enter **L22 N2742** in the neuron field. **Rollouts** shows the measured response to “Who are you?” beside its steered variants. At +0.8 the model introduces itself as an extraterrestrial intelligence.
 2. Select **Trace selected neuron** and **2 hops**. Click **L20 N5731** in *Upstream writers* or **L27 N8347** in *Downstream readers*. Both have their own saved rollouts. Each sheet represents an MLP layer. Gold and pink edges show signed weight alignment. Selecting a layer label turns its sheet face-on. Drag to orbit, shift-drag to pan and scroll to zoom.
