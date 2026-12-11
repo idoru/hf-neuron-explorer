@@ -1,6 +1,8 @@
 # HF Neuron Explorer
 
-Sweep a causal language model's dense MLP neurons, compare their generated text against random directions, and inspect individual effects in a local 3D explorer. The PyTorch runner batches a different steering vector per request. It uses Hugging Face Transformers, BF16 weights, Hugging Face Kernels and a single CUDA GPU.
+**Lyra C. created the original [Neuron Explorer](https://github.com/lyramakesmusic/neuron-explorer).** The idea behind this app comes from Lyra’s work on Qwen3.5-4B. Steer one MLP neuron at a time, read what the model writes, and compare the effect with steering in a random direction. The sweep design, word-cluster rankings, 3D layer map, and side-by-side steered chat all follow Lyra’s original.
+
+This repository is a **vibecloning experiment**. I wanted to see how closely a coding agent could reproduce Lyra’s app and its steering results on a single DGX Spark. Lyra’s original sweeps use a steering fork of vLLM. This version runs the sweeps and live experiments with Hugging Face Transformers and Kernels. [What matched and where the results differed](VERIFICATION.md)
 
 ![Two-hop weight connections for Qwen3.5-4B L22 N2742 across the model's 32 layers](docs/connections.png)
 
@@ -16,7 +18,7 @@ uv sync --locked --managed-python --python 3.12
 uv run pytest -q
 ```
 
-For Qwen3.5 the loader selects the Hub's batch-aware FLA kernels for prefill, recurrent decode and gated normalization. Kernels logs the operators that retain their native forward functions. Other architectures use the default Transformers kernel mapping.
+The PyTorch runner loads BF16 weights on a single CUDA GPU and can batch a different steering vector per request. For Qwen3.5 the loader selects the Hub's batch-aware FLA kernels for prefill, recurrent decode and gated normalization. Kernels logs the operators that retain their native forward functions. Other architectures use the default Transformers kernel mapping.
 
 ## Run a sweep
 
@@ -221,7 +223,7 @@ HFNE_SPARK_MODEL=Qwen/Qwen3.5-4B uv run pytest -q
 
 Run `node --test tests/map-camera.test.mjs` with Node.js 24 to check orbit, roll, the sideways preset, cursor-anchored zoom and pinch gestures.
 
-The design and measurement conventions come from [Lyra's neuron explorer](https://github.com/lyramakesmusic/neuron-explorer). The independent GGUF comparison uses [gguf-neuron-explorer](https://github.com/balaena01/gguf-neuron-explorer). The implementation and local UI were written for this repository.
+The Qwen3.5 comparison uses neuron selections, prompts, and steering doses from [Lyra C.’s original Neuron Explorer](https://github.com/lyramakesmusic/neuron-explorer). The independent GGUF comparison uses [gguf-neuron-explorer](https://github.com/balaena01/gguf-neuron-explorer).
 
 ## Reproducing the comparisons
 
