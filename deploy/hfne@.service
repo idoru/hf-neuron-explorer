@@ -1,0 +1,15 @@
+[Unit]
+Description=HF neuron explorer (%i)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/src/hf-neuron-explorer
+Environment=OMP_NUM_THREADS=4
+EnvironmentFile=%h/src/hf-neuron-explorer/runs/serve-%i.env
+ExecStart=%h/src/hf-neuron-explorer/.venv/bin/hfne serve ${DATABASE} $OPTIONS
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

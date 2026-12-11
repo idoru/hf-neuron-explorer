@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Neuron Explorer</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">∷</span>Neuron Explorer
+      </div>
+      <span id="model"></span>
+      <select id="studySelect" aria-label="Sweep study" hidden></select>
+      <select id="language" aria-label="Interface language">
+        <option value="en">English</option>
+        <option value="zh">简体中文</option>
+      </select>
+    </header>
+    <main>
+      <section class="mapPanel">
+        <div class="sectionTitle">
+          <h1>Layer map</h1>
+          <select id="mapMode" aria-label="Map view">
+            <option value="layers">Model layers</option>
+            <option value="embeddings">Rollout embeddings</option>
+          </select>
+          <select id="focus" aria-label="Focus layer"></select>
+        </div>
+        <div class="atlasControls">
+          <label
+            >Position
+            <select id="layout">
+              <option value="id">Neuron ID</option>
+              <option value="writes">Similar writes</option>
+            </select></label
+          >
+          <label
+            >Connections
+            <select id="hops">
+              <option value="0">Hidden</option>
+              <option value="1" selected>1 hop</option>
+              <option value="2">2 hops</option>
+              <option value="3">3 hops</option>
+            </select></label
+          >
+          <button id="web">Trace selected neuron</button>
+        </div>
+        <div class="map" id="stage">
+          <canvas
+            id="map"
+            aria-label="Map of MLP neurons by layer and neuron ID"
+            aria-describedby="coverage"
+          ></canvas>
+          <div id="tip" hidden></div>
+          <div class="mapControls">
+            <button id="out" title="Zoom out">−</button
+            ><button id="in" title="Zoom in">+</button
+            ><button id="centerNeuron">Center neuron</button
+            ><button id="reset">Reset view</button>
+          </div>
+        </div>
+        <section id="scatterPanel" hidden>
+          <div class="atlasControls">
+            <label
+              >Color by
+              <select id="scatterColor">
+                <option value="neuron">Neuron</option>
+                <option value="prompt">Prompt</option>
+                <option value="dose">Dose</option>
+                <option value="kind">Kind</option>
+              </select></label
+            >
+            <select id="scatterLayer" aria-label="Embedding layer"></select
+            ><button id="scatterReset">Fit plot</button
+            ><span id="scatterCount"></span>
+          </div>
+          <canvas id="scatter" aria-label="UMAP of generated rollouts"></canvas>
+          <p id="scatterHover" aria-live="polite"></p>
+          <article id="scatterRow" hidden></article>
+        </section>
+        <div class="mapFoot">
+          <span id="mapLegend"
+            ><i></i> Lighter green = higher mass · Gray = unscored</span
+          >
+          <span id="coverage"></span>
+          <button id="reloadLayers" hidden>Load newly measured layers</button>
+          <span id="headKey" hidden>Blue squares = attention heads</span>
+        </div>
+        <div id="edgeKey" class="edgeKey" hidden>
+          <span>Positive link</span><span>Negative link</span
+          ><span>Click an endpoint to follow it</span>
+        </div>
+        <div id="roleKey" class="edgeKey" hidden>
+          <span>Q · query</span><span>K · key</span> <span>V · value</span
+          ><span>O · output</span>
+        </div>
+        <details class="lookup">
+          <summary>Find neurons by token or activation</summary>
+          <form id="lensFind" hidden>
+            <label
+              >Lens
+              <select id="indexName">
+                <option value="All">Steer, logit and R</option>
+                <option>Steer</option>
+                <option>Logit</option>
+                <option>R</option>
+                <option>S</option>
+                <option>J++</option>
+              </select></label
+            >
+            <select id="pole" aria-label="Lens polarity">
+              <option value="both">Both signs</option>
+              <option value="up">Positive</option>
+              <option value="down">Negative</option>
+            </select>
+            <input
+              id="term"
+              aria-label="Token text"
+              placeholder="Token text"
+              required
+              maxlength="80"
+            /><button>Find token</button>
+          </form>
+          <form id="fires">
+            <input
+              id="fireText"
+              aria-label="Text to run through model"
+              placeholder="Text to run through model"
+              required
+              maxlength="8192"
+            /><label
+              ><input id="fireChat" type="checkbox" /> Chat template</label
+            ><button>Find activations</button>
+          </form>
+          <div id="matches" aria-live="polite"></div>
+        </details>
+        <div class="sectionTitle">
+          <h2 id="rankTitle">Ranked neurons</h2>
+          <input
+            id="rankFilter"
+            type="search"
+            aria-label="Filter ranked neurons"
+            placeholder="Filter by ID, name or cluster word"
+          />
+          <span class="mono" id="count"></span>
+        </div>
+        <details class="lookup">
+          <summary>Random-direction controls</summary>
+          <div id="controlList"></div>
+          <div id="controlRows"></div>
+        </details>
+        <details class="lookup" id="depthSurvey" hidden>
+          <summary>Compare layer sweeps</summary>
+          <div id="depthBody"></div>
+        </details>
+        <div class="tableWrap">
+          <table>
+            <thead id="rankHead">
+              <tr>
+                <th>Rank</th>
+                <th>Neuron</th>
+                <th>Mass</th>
+                <th>Null %</th>
+                <th>Cluster</th>
+              </tr>
+            </thead>
+            <tbody id="ranking"></tbody>
+          </table>
+        </div>
+      </section>
+      <aside>
+        <div class="sectionTitle">
+          <h2 id="unit">Neuron detail</h2>
+          <form id="jump">
+            <input
+              type="text"
+              placeholder="L22 N2742"
+              aria-label="Jump to layer and neuron"
+              required
+            /><button>Go</button>
+          </form>
+        </div>
+        <nav aria-label="Neuron detail">
+          <button class="active" data-tab="rollouts">Rollouts</button
+          ><button data-tab="lenses">Lenses</button
+          ><button data-tab="connections">Connections</button
+          ><button data-tab="chat">Steered chat</button>
+          <button data-tab="corpus">Corpus</button
+          ><button data-tab="experiment">Experiment</button
+          ><button data-tab="agent">Investigate</button>
+        </nav>
+        <form class="atlasControls" id="nameForm">
+          <input
+            id="neuronName"
+            placeholder="Neuron name"
+            aria-label="Neuron name"
+            maxlength="160"
+          /><button>Save name</button><span id="nameState"></span>
+        </form>
+        <div id="rollouts" class="pane">
+          <div class="filters">
+            <label
+              >Prompt
+              <select id="prompt"></select></label
+            ><label
+              >Dose
+              <select id="dose"></select
+            ></label>
+          </div>
+          <section id="samples"></section>
+        </div>
+        <div id="lenses" class="pane" hidden></div>
+        <div id="connections" class="pane" hidden>
+          <p>
+            These scores estimate a direct path from an earlier neuron's
+            residual write to a later neuron's MLP inputs. A larger z-score
+            means a stronger weight alignment within the layer pair. An edge is
+            a hypothesis you can test with steering.
+          </p>
+          <div id="neighbors" aria-live="polite"></div>
+          <details>
+            <summary>Connected attention heads</summary>
+            <button id="loadHeadRoles">Find heads by Q, K, V and O</button>
+            <div id="headRoles"></div>
+          </details>
+          <details>
+            <summary>Connection cone</summary>
+            <div class="atlasControls">
+              <label
+                >First-hop links
+                <input
+                  id="coneFirst"
+                  type="number"
+                  value="5"
+                  min="1"
+                  max="24" /></label
+              ><label
+                >Branching
+                <input
+                  id="coneK"
+                  type="number"
+                  value="2"
+                  min="1"
+                  max="8" /></label
+              ><label
+                >Minimum z
+                <input
+                  id="coneZ"
+                  type="number"
+                  value="15"
+                  min="0"
+                  max="100" /></label
+              ><button id="fullCone">Trace to model boundary</button>
+            </div>
+            <div id="coneSummary"></div>
+          </details>
+        </div>
+        <div id="corpus" class="pane" hidden>
+          <p id="corpusInfo"></p>
+          <div id="corpusContexts"></div>
+        </div>
+        <div id="experiment" class="pane" hidden>
+          <form id="inferForm">
+            <label
+              >Input text<textarea id="inferText" required maxlength="8192">
+Orange is a warm color.</textarea
+              >
+            </label>
+            <div class="atlasControls">
+              <label
+                ><input id="inferChat" type="checkbox" /> Chat template</label
+              ><button>Run inference</button>
+            </div>
+          </form>
+          <p id="labStatus" role="status"></p>
+          <div id="tokenStrip"></div>
+          <details open>
+            <summary>Neuron activations</summary>
+            <div class="atlasControls">
+              <select id="inferSign" aria-label="Activation sign">
+                <option value="both">Both signs</option>
+                <option value="positive">Positive</option>
+                <option value="negative">Negative</option>
+              </select>
+              <label
+                >Layers
+                <input id="inferLo" type="number" min="0" value="0" />–<input
+                  id="inferHi"
+                  type="number"
+                  min="0"
+              /></label>
+              <label
+                >Minimum
+                <input
+                  id="inferMin"
+                  type="number"
+                  min="0"
+                  value="1"
+                  step=".1" /></label
+              ><input id="inferWord" placeholder="Lens token filter" /><button
+                id="inferFilter"
+              >
+                Filter</button
+              ><button id="inferPaths">Active paths</button>
+            </div>
+            <div id="activationTrace"></div>
+            <div id="activeUnits" class="linkList"></div>
+          </details>
+          <details id="headPanel">
+            <summary>Attention head</summary>
+            <div class="atlasControls">
+              <label
+                >Layer
+                <input id="headLayer" type="number" min="0" value="0" /></label
+              ><label
+                >Head <input id="headIndex" type="number" min="0" value="0"
+              /></label>
+              <button id="headPattern">Token pattern</button
+              ><button id="headProfile">Reference texts</button
+              ><button id="headLinks">Weight links</button
+              ><button id="headDrive">Drive to selected neuron</button>
+            </div>
+            <div id="headData"></div>
+          </details>
+          <details>
+            <summary>Causal intervention</summary>
+            <div class="atlasControls">
+              <select id="changeKind" aria-label="Intervention target">
+                <option value="neuron">Neuron</option>
+                <option value="head">Head</option>
+                <option value="mlp">Whole MLP</option>
+                <option value="attention">All attention heads</option>
+              </select>
+              <select id="changeMode" aria-label="Intervention mode">
+                <option value="scale">Multiply</option>
+                <option value="add">Add relative dose</option>
+              </select>
+              <label
+                >Value
+                <input
+                  id="changeValue"
+                  type="number"
+                  value="0"
+                  min="-10"
+                  max="10"
+                  step=".1" /></label
+              ><button id="addChange">Add intervention</button
+              ><button id="clearChanges">Clear</button>
+            </div>
+            <div id="changeList"></div>
+            <label>Assistant prefix <input id="probePrefix" /></label>
+            <label
+              >Target token IDs
+              <input id="probeTargets" placeholder="Comma-separated IDs"
+            /></label>
+            <label
+              >Target words or phrases
+              <textarea
+                id="probeWords"
+                rows="2"
+                placeholder="One per line"
+              ></textarea>
+            </label>
+            <label
+              >Generate tokens
+              <input id="probeLength" type="number" min="0" max="256" value="0"
+            /></label>
+            <details>
+              <summary>Sampling</summary>
+              <div class="atlasControls">
+                <label
+                  >Temperature
+                  <input
+                    id="probeTemperature"
+                    type="number"
+                    value="0"
+                    min="0"
+                    max="5"
+                    step=".05"
+                /></label>
+                <label
+                  >Minimum probability fraction
+                  <input
+                    id="probeMinP"
+                    type="number"
+                    value="0"
+                    min="0"
+                    max="1"
+                    step=".01"
+                /></label>
+                <label
+                  >Repetition penalty
+                  <input
+                    id="probePenalty"
+                    type="number"
+                    value="1"
+                    min=".1"
+                    max="5"
+                    step=".05"
+                /></label>
+                <label
+                  >Random seed
+                  <input
+                    id="probeSeed"
+                    type="number"
+                    value="0"
+                    min="0"
+                    max="2147483647"
+                /></label>
+              </div>
+            </details>
+            <button id="compareChange">Compare to baseline</button>
+            <div id="comparison"></div>
+          </details>
+        </div>
+        <div id="agent" class="pane" hidden>
+          <div class="atlasControls">
+            <select id="agentChats" aria-label="Investigations"></select
+            ><button id="newAgent">New investigation</button
+            ><button id="stopAgent">Stop</button
+            ><button id="exportAgent">Download investigation</button>
+          </div>
+          <div id="agentMessages"></div>
+          <form id="agentForm">
+            <textarea
+              id="agentPrompt"
+              required
+              placeholder="Ask Claude to investigate the selected neuron"
+            ></textarea>
+            <input
+              type="file"
+              id="agentFiles"
+              multiple
+              accept="image/*,text/*,.json"
+            /><button id="agentSend">Send to Claude</button>
+          </form>
+          <p id="agentStatus" role="status"></p>
+        </div>
+        <div id="chat" class="pane" hidden>
+          <div class="filters">
+            <label
+              >Direction
+              <select id="chatDirection">
+                <option value="write">Writes</option>
+                <option value="read">Reads your text</option>
+              </select></label
+            >
+            <label
+              >Relative dose
+              <input
+                id="chatDose"
+                type="number"
+                min="0.05"
+                max="5"
+                step="0.05"
+                value="0.8" /></label
+            ><label
+              >Mode
+              <select id="chatMode">
+                <option value="add">Add direction</option>
+                <option value="scale">Multiply activation</option>
+              </select></label
+            >
+            <label
+              >Output tokens
+              <input
+                id="chatLength"
+                type="number"
+                min="1"
+                max="1024"
+                value="96"
+            /></label>
+            <button id="clear">New chat</button
+            ><button id="stopChat" disabled>Stop generation</button>
+          </div>
+          <div id="columns"></div>
+          <div id="chatReadout" hidden></div>
+          <form id="composer">
+            <textarea
+              aria-label="Chat prompt"
+              placeholder="Ask all three a question…"
+              required
+            ></textarea
+            ><button id="send">Send</button>
+          </form>
+          <p id="chatStatus" role="status"></p>
+        </div>
+      </aside>
+    </main>
+    <div id="error" role="alert" hidden></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

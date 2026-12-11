@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hf-neuron-explorer"
+version = "0.1.0"
+description = "Sweep, rank and steer dense MLP neurons with Transformers and Hugging Face Kernels"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.10.0",
+    "transformers==5.26.0",
+    "kernels==0.19.1",
+    "accelerate>=1.6,<2",
+    "numpy>=2,<3",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+    "httpx>=0.27,<1",
+]
+
+[project.scripts]
+hfne = "hf_neuron_explorer.cli:main"
+hfne-corpus = "hf_neuron_explorer.corpus:main"
+hfne-embed = "hf_neuron_explorer.embeddings:main"
+hfne-depth = "hf_neuron_explorer.depth:main"
+hfne-report = "hf_neuron_explorer.reports:main"
+hfne-measure = "hf_neuron_explorer.measure:main"
+hfne-transport = "hf_neuron_explorer.transports:main"
+hfne-atlas = "hf_neuron_explorer.atlas:main"
+
+[project.optional-dependencies]
+analysis = [
+    "umap-learn>=0.5.7,<0.6",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'aarch64'"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

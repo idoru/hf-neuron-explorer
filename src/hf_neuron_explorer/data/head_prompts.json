@@ -1,0 +1,13 @@
+{
+  "source": "lyramakesmusic/neuron-explorer@7ec363d2d9686802a1b4aa7c6d8a2627b1759159",
+  "texts": [
+    "Alice called Bob because she wanted to borrow his car. He said yes, and she drove it to the lake.",
+    "def merge(a, b):\n    out = []\n    while a and b:\n        out.append(a.pop(0) if a[0] < b[0] else b.pop(0))\n    return out + a + b",
+    "The committee, however, rejected the proposal; members said it was expensive, rushed, and unclear about who would pay.",
+    "Ingredients: 2 cups flour, 1 tsp salt, 3 eggs, and a pinch of sugar. Mix the flour and salt, then add the eggs.",
+    "我昨天去了北京，但是天气很冷，所以我们在酒店里待了一整天。",
+    "\"Where are you going?\" asked the old man. \"To the market,\" said Mara, \"to sell the goat my brother raised.\"",
+    "- Monday: 9:00 standup, 14:30 review with Sam\n- Tuesday: dentist at 11\n- Friday: release 2.4.1, then retro",
+    "The mitochondria produce ATP through oxidative phosphorylation, which requires oxygen; without it, cells fall back on glycolysis."
+  ]
+}

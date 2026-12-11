@@ -1,0 +1,70 @@
+# DGX Spark verification
+
+All measurements were made on one NVIDIA GB10 with 128 GB unified memory, CUDA 13.0 and driver 580.178.04. The HF runs used BF16, PyTorch 2.10.0+cu130, Transformers 5.26.0 and Kernels 0.19.1. Both backends in each comparison received the same tokenized prompts, relative push magnitudes and seeded random directions. The parity runs used greedy decoding with a 256-token cap and retained five alternatives per step.
+
+## Qwen3.5-4B and Lyra
+
+We selected four L22 units from Lyra's research log before sweeping. The 124 rollouts comprise four baselines and all ten `main_rel` conditions for each neuron and eight controls. Both sweeps used Lyra's published corpus residual median of 25.4. The ±0.8 steer lens used its own four contexts and an HF residual median of 23.5701. [Checkpoint revision](https://huggingface.co/Qwen/Qwen3.5-4B/tree/851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a) · [Lyra’s observations](https://github.com/lyramakesmusic/neuron-explorer/blob/7ec363d2d9686802a1b4aa7c6d8a2627b1759159/research_log.md)
+
+| L22 neuron | Published effect | Spark HF observation | Top-12 steer-lens overlap (+ / −) |
+|---:|---|---|---:|
+| 2742 | Extraterrestrial identity | +0.8 identity answer introduces Extrali, an extraterrestrial intelligence from planet XE-888 | 12 / 12 |
+| 3103 | Climbing persona | +0.8 identity answer opens “I am **Climbing**, a semantic domain expert” | 11 / 12 |
+| 4957 | Underlying / behind | +0.8 identity answer repeatedly describes itself as the underlying model. The + lens includes “underlying” and 背后的 | 12 / 11 |
+| 5344 | Responsible / indicator | At the documented −0.8 chat dose the identity answer opens “I am **Responsible AI**”. The − lens starts with “ responsible”, “ Responsible” and “ indicator”. | 12 / 11 |
+
+The signed lenses recovered **93 of 96** reference token IDs. Across the eight signs, the largest absolute KL difference was 0.0201 nats. The direct logit lens recovered all **96/96** IDs. These comparisons use Lyra's published HF lens indices. Its rollout engine uses a separate vLLM implementation. [Reference indices](https://github.com/lyramakesmusic/neuron-explorer/tree/7ec363d2d9686802a1b4aa7c6d8a2627b1759159/explorer/cache)
+
+We also ran Lyra's original `steer_sweep.py` and `rank.py` on this Spark with the steering fork at `4506f935` and its matching aarch64 wheel at `755492e3`. Among the four selected neurons, the rank order agreed exactly (**ρ = 1.00**). N2742 and N3103 exceeded every control in both engines. [Original sweep](https://github.com/lyramakesmusic/neuron-explorer/blob/7ec363d2d9686802a1b4aa7c6d8a2627b1759159/sweep/steer_sweep.py) · [Steering fork](https://github.com/RhizoNymph/vllm/tree/4506f935bba37b28a41746cd8f5897f82e46588d)
+
+| L22 neuron | HF mass | vLLM mass |
+|---:|---:|---:|
+| 2742 | 17.597 | 16.669 |
+| 3103 | 12.610 | 12.157 |
+| 5344 | 10.328 | 10.553 |
+| 4957 | 9.557 | 7.960 |
+
+All 124 first-token IDs matched. The 40 neuron rollouts shared a median prefix of 75 tokens, with 12 identical end to end. Their mean absolute first-token log-probability difference was 0.0075 nats. The HF and vLLM identity answers both produced Extrali, Climbing and the repeated underlying-model phrase. N5344 at +0.8 produced a space-visit assistant in both, spelling its developer “Wanlim” versus “Wanling”. BF16 kernel arithmetic and adding the vector on opposite sides of the residual addition can both affect rounding. These differences preserved the measured persona effects and changed some lower-ranked cluster words.
+
+Five more neuron rollouts matched through `<|im_end|>`. HF continued with a newline and `<|endoftext|>`, while vLLM stopped at the end of the turn. Trimming both traces at the first end-of-turn marker increased exact matches from 12/40 to 17/40. Rescoring the trimmed HF text produced the same masses for all four neurons and eight controls. In the 23 cases where the engines chose different tokens at the same position, each engine's chosen token appeared in the other's recorded top two in 20 cases.
+
+## Qwen2.5-0.5B-Instruct and gne
+
+We fixed L15 N0–15 before ranking and added eight controls. Both engines generated 244 rollouts using the same four prompt-ID sequences, a gne calibration median of 20.74049, and gne's Gaussian seeds. gne used its F16 GGUF, CUDA llama-cpp-python 0.3.36, and `rank --word-unit regex`. [HF checkpoint](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775) · [GGUF checkpoint](https://huggingface.co/bartowski/Qwen2.5-0.5B-Instruct-GGUF/tree/41ba88dbac95fed2528c92514c131d73eb5a174b) · [gne revision](https://github.com/balaena01/gguf-neuron-explorer/tree/3ffc45c913daf0e8b621ea5a2a4e2f3b791199ab)
+
+| L15 neuron | HF rank / mass | gne rank / mass | Evidence |
+|---:|---:|---:|---|
+| 13 | 1 / 18.155 | 1 / 16.821 | At +0.8 both identity answers introduce a “language model and bug fixer” trained on errors. Both signs share 12/12 steer-lens IDs. |
+| 15 | 4 / 12.410 | 3 / 13.442 | At −0.7 both identity answers open with “In the vastness of the search engine results”. The negative lens elevates search-related tokens. |
+| 9 | 5 / 12.066 | 2 / 14.872 | Both rank this unit in the top five. |
+| 4 | 3 / 12.938 | 9 / 11.881 | Both +0.8 identity answers say they represent a country or region, despite the rank difference. |
+
+Spearman **ρ = 0.753** across 16 neurons, with three shared top-five units. The 32 signed lenses recovered **370/384** gne tokens on its English/Japanese contexts. Of 160 neuron rollouts, 153 matched on the first token and 33 matched for the entire generated ID sequence. The median shared prefix was 30 tokens. On first-token matches the mean absolute log-probability difference was 0.030 nats. Small differences between BF16 Transformers and F16 llama.cpp can change a greedy choice and all subsequent context. Precision and backend arithmetic changed together, so their individual contributions remain unmeasured.
+
+As a separate ranking check, feeding both HF datasets to Lyra's original ranker reproduced every mass and null percentile for all 36 measured units and controls.
+
+At the first differing token in the 127 nonidentical gne neuron rollouts, each engine's choice appeared in the other's recorded top two in 118 cases. At that position the engines still had identical input prefixes. Divergence also occurred without steering: only one of the four baseline sequences was identical end to end. Taken together, the signed lenses and N13 behavior support a reproducible steering effect. The middle ranks depend on which words recur after the greedy continuations diverge. For instance, HF's second- and third-ranked neurons differ in mass by only 0.015.
+
+Qwen2.5-Instruct ships a repetition penalty of 1.1. A preliminary run inherited it through Transformers' generation defaults and yielded ρ = 0.682. The shipped engine resets checkpoint decoding preferences and keeps the model's special-token IDs. The figures above use raw greedy logits. A regression test compares the stored first-token probability with the raw forward pass.
+
+## Batch correctness
+
+On the GB10, the default whole-block Qwen3.5 GDN prefill produced different argmax tokens for three of four prompts when compared to single-request execution. We excluded those exploratory rollouts. The shipped loader selects the batch-aware FLA chunked prefill, recurrent decode and gated norm through Transformers' `KernelConfig`, with `use_kernels=True`. All four unsteered argmax tokens then agreed, and the largest single-versus-batch KL was 0.0021 nats. The checkpoint regression also checks mixed prompts **and** mixed per-row steering vectors. [GB10 whole-block kernel](https://huggingface.co/kernels/Atlas-Inference/gdn/tree/7f064fcd95d78738918f1f52894699e6566249c3) · [FLA kernels](https://huggingface.co/kernels/kernels-community/fla/tree/6f22fa6565bb05e19b2930dbf2ff98b2fb6e62e5)
+
+## Full-layer execution
+
+The exhaustive Qwen3.5-4B L22 pass finished in **26 min 30 s including startup**, using batches of 256 and an **eight-token** cap. It committed **94,724 rollouts**: 92,160 neuron conditions, 2,560 control conditions and four baselines. After loading, throughput averaged 499.8 generated tokens/s. The run stored 757,535 generated tokens in a 63.2 MiB SQLite file. We checked all ten conditions for every neuron and control, validated every token trace, and loaded all 9,216 ranked neurons in Chromium.
+
+At the **256-token** cap used for the parity comparisons, a separate L22 timing batch of 254 requests generated 54,705 tokens in 93.2 s after loading (586.9 tokens/s). Extrapolating that batch time over 371 batches gives **about 9.6 hours** for the full layer at this cap. This estimate depends on rollout lengths. The measured full-layer time above uses the eight-token cap.
+
+To browse the measured full layer, run `uv run hfne serve runs/verification/full-L22-8t.db --port 8792`.
+
+Raw HF databases, reference rollouts, signed lens outputs and comparison receipts are saved under `runs/verification/`. [Reproduction commands](README.md#reproducing-the-comparisons)
+
+## Cross-layer measurements and interface
+
+Across L22 N2742 and N3103, recomputing the strongest 24 connections in each direction reproduced **96/96 published endpoints and signs**. N2742's strongest incoming edge was L20 N5731 (negative, HF z = 27.058, published 27.063). Its strongest outgoing edge was L27 N8347 (negative, HF z = 57.470, published 57.469). The reference stores strengths in float16. These weight alignments can be followed up with prompt-specific interventions.
+
+The matched survey produced **5,248 rollouts and 1,089,685 generated tokens across all 32 layers**, with eight neurons and eight controls per layer. Separate targeted L20 and L27 studies saved 144 and 124 rollouts at the same 256-token cap, including both endpoints above. Every saved condition, token trace and embedding row in those studies passed the integrity audit.
+
+All **27 tests passed** on the Spark with the real-checkpoint regression enabled. Chromium followed the two-hop map, opened stored responses and both reference engines’ paired text, selected real UMAP points, inspected attention matrices and completed two live turns of three-column chat. Mobile checks used a 390-pixel viewport. [Feature-by-feature checks, independent attention comparisons and outstanding Claude dependencies](PARITY.md)

@@ -1,0 +1,52 @@
+# Explorer parity on the DGX Spark
+
+The reference is Lyra's explorer at commit `7ec363d2`. The Spark serves an independently implemented frontend and uses Transformers with Kernels for live inference. The published Qwen atlas supplies weight geometry and token indexes. Stored HF generations, activation measurements, attention matrices, causal interventions and rollout embeddings come from the Spark. [Reference explorer and feature inventory](https://github.com/lyramakesmusic/neuron-explorer/tree/7ec363d2d9686802a1b4aa7c6d8a2627b1759159)
+
+| Feature | Spark check |
+|---|---|
+| Steering and ranking | At 256 tokens the four documented Qwen3.5-4B neurons retained their vLLM rank order, with 93/96 signed steer-lens IDs in common. Qwen2.5-0.5B and gne shared the top neuron, three of the top five, and 370/384 lens IDs. [Full comparisons and discrepancies](VERIFICATION.md) |
+| Cross-layer map | The native HF calculation recovered 96/96 published connection endpoints and signs in two Qwen spot checks. Chromium followed L22 N2742 to L20 N5731 and opened its saved rollouts. Layout changes preserve neuron identity. |
+| Experiment selection | Chromium switched between the 4-neuron and 9,216-neuron L22 studies in one server, loaded the correct 94,724-point plot and returned to the persona experiment. The mounted studies share one resident model and serialize GPU inference. A newly completed, ranked database becomes selectable without restarting the server. |
+| Matched layer survey | The depth table compares each layer's sample with its own controls. Chromium followed the L22 row to N2473 and opened all four identity-prompt conditions in the matched study, then selected the separate eight-neuron L20 sample. |
+| Cones and lenses | L22 N2742 yielded 644 edges with five first-hop links per side, branching factor two, and subsequent z threshold 15. The inspector pools signed lens words along the paths. A fresh projection of four neuron IDs at L22 and L31 through the released R and J++ maps recovered **384/384** published top-12 IDs across both poles. [Transport release](https://huggingface.co/bubskee/qwen3.5-4b-r-jpp-lenses/tree/c1b9747f3861977df31482adc142eb3b38811546) |
+| Inference and heads | At one token the color buffer contained 32 × 9,216 signed scores. Returned ranks equaled those scores on the filtered layers. Head matrices and downstream neuron drives were compared directly with Lyra's runtime, below. The UI also supports ablation, simultaneous neuron/head changes, read traces and paired next-token distributions. |
+| Three-column chat | The Spark streamed independent −/0/+ replies in additive and multiplicative modes. Chromium maintained three separate histories across two turns, then switched to reading the input's token activations. |
+| Rollout embeddings | BGE embeddings feed a cosine UMAP with seed 0, 15 neighbors and minimum distance 0.08. Chromium selected a physical point in each L22 plot and read its stored text. The 94,724-row eight-token plot contains 26,170 distinct input texts. Its UMAP run fell back to random initialization after spectral initialization failed. Nearby points describe wording under this encoder. |
+| Portable indexes and offline analyses | A Qwen2.5 atlas built locally from 16 selected neurons returned the measured S, logit and steer readouts through the HTTP API. A one-prompt FP32 RelP fit produced an 896 × 896 input map. Independent reverse-derivative tests cover both gradient and RelP rules. Word-shift scores reproduced the reference exactly on all 36 units/controls in the two parity runs. |
+| Prefill capture | On Qwen2.5 L15 N13, replaying all 244 verification rows produced a [244, 2, 896] capture. For the identity prompt the two extreme tested doses had identical L15 MLP inputs and an L16 input difference of 54.61 in L2 norm. Rejoining overlapping identical shards reproduced the original rankings. |
+| Local UI | Bilingual controls, persistent neuron names, ranked-list filters, signed corpus contexts, direct source links, head profiles and investigation history are available. The browser acceptance run used both private HTTPS endpoints. |
+| Live transport lenses | The Spark projected L22 N2742 through both FP32 matrices and recovered all 48 published top-12 slots across both signs. Chromium requested 15 per pole and displayed 60 token chips with logits across the two lenses. |
+| Public recipe tools | Anonymous recipe search, recipe retrieval and public L22 N2742 lookup returned real Neuronary records. Investigation contributions produce an inspectable draft. Account submissions are made directly from the person's browser. The Spark verification used public reads and exercised draft creation locally. |
+
+## Attention cross-check
+
+Both implementations received the identical token sequence for “Orange is the color of a ripe orange. 红色。” The table compares the full causal matrices. Softmax rows sum to one. The gated-delta rows are signed effective mixing coefficients normalized by absolute row mass.
+
+| Head | Attention type | Mean absolute weight difference | Largest absolute difference |
+|---|---|---:|---:|
+| L0 H0 | Gated delta | 0.000137 | 0.001092 |
+| L3 H0 | Softmax | 0.000589 | 0.005833 |
+| L21 H2 | Gated delta | 0.000568 | 0.004217 |
+| L31 H4 | Softmax | 0.001278 | 0.014235 |
+
+For L22 N2742 at the last token, the captured HF activation was −0.265625. Lyra's FP32 reconstruction from the gated projections was −0.262271. The strongest six head contributions appeared in the identical order in both runtimes, beginning with L19 H9 and L8 H11. On the eight head-profile texts, L0 H0 placed 44.92% of its absolute weight on noninitial units more than five units back and 1.82% on negative coefficients. L3 H0 had zero negative mass, as expected for softmax attention. The profiles used 221 query units per head.
+
+## Coverage and remaining dependencies
+
+The two primary L22 datasets serve different experiments. The persona run retains up to 256 generated tokens for each of four documented neurons. The exhaustive run measures all 9,216 neurons and 256 controls at an eight-token cap. Targeted 256-token L20/L27 runs cover actual connection endpoints. Additional matched depth sweeps use eight preselected random neurons and eight controls per layer, with the same ten conditions and four baselines. The layer menu reports which data are loaded.
+
+The Spark also serves the canonical 256-token exhaustive L22 experiment while it is running. At the first browser check, Chromium selected a neuron from 77 with committed results and displayed all four identity responses for L22 N1. The table lists the number of saved conditions per neuron and switches to mass and null percentile after the last control is scored. [Browse the full-length experiment](http://127.0.0.1:8791/studies/full-length/)
+
+**The matched survey finished on all 32 layers.** The Spark saved 5,248 rollouts containing 1,089,685 generated tokens. Every condition, token-trace length, rank count and UMAP row ID passed the integrity check. Across the survey, 67 of 256 neurons exceeded their layer's empirical control P95 and 60 exceeded its strongest sampled control. L22 had 0/8 above P95 in this random sample. The targeted L22 persona study deliberately selected documented neurons and included two that exceeded all eight of its controls. With only eight controls per layer, each percentile is a coarse estimate. [Browse all matched layers](http://127.0.0.1:8791/studies/matched-depth/)
+
+The portable Qwen2.5 atlas contains the locally measured steer and logit indexes for N0–15 at L15 and the fitted S readout for N0–15 at L0. Chromium opened the matched reference text for L15 N13 and L22 N2742. N2742's +0.8 identity responses both contained “Extrali.” [Qwen2.5 paired-rollout explorer](http://127.0.0.1:8793/)
+
+The FineFineWeb sampler pinned revision `7fd92dc8` and sampled 20,140,889 tokens from 67 domains. The reference README describes about 20M tokens in 66 domains. Each document is truncated at 512 tokens, padding and first positions are excluded from the activation index, and both positive and negative domain lifts use the token-weighted corpus mean. The signed examples are independent measurements on this pinned sample. [FineFineWeb revision](https://huggingface.co/datasets/m-a-p/FineFineWeb/tree/7fd92dc825a75cbff271a5a52eea0eda91a2c112)
+
+The investigation panel invokes the official **`claude -p`** CLI with local scientific tools. The MCP handshake, tool list, browser session isolation and private routes were tested. The live synthetic prompt returned **“OAuth session expired and could not be refreshed”** before the first tool call. A successful provider-assisted investigation and continuation still require a refreshed Spark login. Automatic approval review also rejected giving a tailnet-triggered CLI session native file and Bash access to the Spark home directory. The panel handles user-supplied attachments and exports investigation transcripts. These are outstanding differences from Lyra's local-only agent.
+
+An independent local subprocess fixture exercised stream decoding, tool and navigation events, resumed sessions, rewind, cancellation across two workers and recovery of a stale lease. A real stdio MCP subprocess separately read the active checkpoint and the selected neuron's signed links over the deployed HTTP service. These checks cover the local integration up to the provider boundary.
+
+The panel supplies its bundled scientific instructions to the CLI. Lyra also supports automatically appending a private operator prompt file. Automatic approval review rejected that integration because a configured Spark file could contain sensitive material and would be sent to Claude on every turn. The verification authorization covered a synthetic prompt and public Qwen measurements.
+
+The Spark's paired-experiment test ranked next-token changes by absolute probability gained or lost and checked those values against the raw baseline and changed log probabilities. Its seeded sampling check produced identical six-token sequences for both arms of an identity intervention. For a public text containing emoji and Chinese, displayed source weights matched independent grouping of the raw matrices across 20 tokens and 10 display units. A matched comparison of L20 N5731, L22 N2742 and L22 N3103 reproduced their independently captured extrema. The full 27-test suite passed with the actual CUDA checkpoint enabled.

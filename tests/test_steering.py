@@ -1,0 +1,156 @@
+import pytest
+import torch
+from transformers import (
+    GemmaConfig,
+    GemmaForCausalLM,
+    GPT2Config,
+    GPT2LMHeadModel,
+    LlamaConfig,
+    LlamaForCausalLM,
+    Qwen2Config,
+    Qwen2ForCausalLM,
+)
+
+from hf_neuron_explorer.architecture import get_down_projection_direction, inspect_model
+from hf_neuron_explorer.engine import Engine, inject, normalized_push
+from hf_neuron_explorer.explore import connection_web, direct_links, write_layout
+
+
+def tiny(model_class, config_class):
+    if config_class is GPT2Config:
+        config = config_class(vocab_size=48, n_embd=16, n_layer=2, n_head=2, n_inner=24)
+    else:
+        config = config_class(
+            vocab_size=48,
+            hidden_size=16,
+            intermediate_size=24,
+            num_hidden_layers=2,
+            num_attention_heads=2,
+            num_key_value_heads=1,
+            head_dim=8,
+        )
+    return model_class(config).eval()
+
+
+@pytest.mark.parametrize(
+    "cls,cfg",
+    [
+        (LlamaForCausalLM, LlamaConfig),
+        (Qwen2ForCausalLM, Qwen2Config),
+        (GemmaForCausalLM, GemmaConfig),
+        (GPT2LMHeadModel, GPT2Config),
+    ],
+)
+def test_direction_is_single_neuron_write(cls, cfg):
+    model = tiny(cls, cfg)
+    block = inspect_model(model).layer(1)
+    assert block.width == 24
+    proj = block.block.mlp.c_proj if cfg is GPT2Config else block.block.mlp.down_proj
+    activation = torch.randn(3, block.width)
+    shifted = activation.clone()
+    shifted[:, 17] += 1.5
+    expected = get_down_projection_direction(model, 1, 17).expand(3, -1)
+    torch.testing.assert_close(proj(shifted) - proj(activation), 1.5 * expected)
+    with pytest.raises(IndexError):
+        block.direction(-1)
+
+
+def test_residual_intervention_matches_activation_perturbation_and_cached_decode():
+    torch.manual_seed(12)
+    model = tiny(LlamaForCausalLM, LlamaConfig)
+    layer = inspect_model(model).layer(0)
+    direction = layer.direction(9)
+    doses = torch.tensor([-0.7, 0.8])
+    median = 2.5
+    offsets = normalized_push(direction.expand(2, -1), doses, median)
+    torch.testing.assert_close(offsets.norm(dim=-1), doses.abs() * median)
+    prompts = torch.tensor([[1, 2, 3], [3, 5, 7]])
+    coefficient = doses * median / direction.norm()
+
+    def shift(_module, inputs):
+        h = inputs[0].clone()
+        h[:, :, 9] += coefficient[:, None]
+        return (h,)
+
+    with torch.inference_mode():
+        base = model(prompts).logits
+        handle = layer.block.mlp.down_proj.register_forward_pre_hook(shift)
+        try:
+            reference = model(prompts).logits
+        finally:
+            handle.remove()
+        with inject(layer, offsets):
+            result = model(prompts, use_cache=True)
+            torch.testing.assert_close(result.logits, reference)
+            token = result.logits[:, -1].argmax(-1)[:, None]
+            cached = model(token, cache=result.past_key_values).logits[:, -1]
+            torch.testing.assert_close(
+                cached, model(torch.cat([prompts, token], dim=1)).logits[:, -1]
+            )
+        torch.testing.assert_close(model(prompts).logits, base)
+
+
+def test_zero_and_negative_scale():
+    with pytest.raises(ValueError, match="zero"):
+        normalized_push(torch.zeros(3), 1.0, 1.0)
+    with pytest.raises(ValueError, match="median"):
+        normalized_push(torch.ones(3), -1.0, 0.0)
+
+
+def test_signed_links_match_dense_pair_and_layout_is_invertible():
+    torch.manual_seed(17)
+    model = tiny(Qwen2ForCausalLM, Qwen2Config)
+    arch = inspect_model(model)
+    first, second = arch.layers
+    scale = torch.linspace(0.4, 1.8, first.writes.shape[0])
+    with torch.no_grad():
+        second.block.post_attention_layernorm.weight.copy_(scale)
+    writes = first.writes * scale[:, None]
+    pair = (second.block.mlp.up_proj.weight @ writes) * (
+        second.block.mlp.gate_proj.weight @ writes
+    )
+    for layer, side, vec in [(0, "down", pair[:, 5]), (1, "up", pair[5])]:
+        links = direct_links(arch, layer, 5, limit=4)[side]
+        z = (vec.abs() - vec.abs().mean()) / (vec.abs().std() + 1e-8)
+        for r, idx in zip(links, z.topk(4).indices.tolist(), strict=True):
+            assert r["layer"] == 1 - layer and r["neuron"] == idx
+            assert r["z"] == pytest.approx(z[idx].item(), abs=1e-5)
+            assert r["sign"] == vec[idx].sign().item()
+    edges = connection_web(lambda l, n: direct_links(arch, l, n), 0, 5, 3, 2)
+    assert len(edges) == 2 and all(
+        e["source"] == (0, 5) and e["hop"] == 1 for e in edges
+    )
+    layout = write_layout(arch).reshape(2, 24)
+    assert all(sorted(row) == list(range(24)) for row in layout)
+
+
+def test_plain_mlp_read_alignment_centers_the_write():
+    model = tiny(GPT2LMHeadModel, GPT2Config)
+    arch = inspect_model(model)
+    writer, reader = arch.layers
+    vector = writer.direction(7)
+    expected = (
+        (vector - vector.mean()) * reader.block.ln_2.weight
+    ) @ reader.block.mlp.c_fc.weight
+    torch.testing.assert_close(reader.read_alignment(vector), expected)
+    torch.testing.assert_close(reader.read_alignment(writer.writes, 3)[7], expected[3])
+
+
+def test_generate_uses_raw_greedy_logits():
+    class Tokenizer:
+        pad_token_id = 0
+        eos_token_id = 2
+
+        def decode(self, ids, **kwargs):
+            return " ".join(map(str, ids))
+
+    model = tiny(Qwen2ForCausalLM, Qwen2Config)
+    model.generation_config.repetition_penalty = 5.0
+    model.generation_config.forced_eos_token_id = 2
+    e = Engine(model, Tokenizer())
+    ids = [[1, 6, 6, 6, 7]]
+    with torch.inference_mode():
+        expected = e._forward(e.batch(ids)).log_softmax(-1)
+    row = e.generate(0, ids, None, max_tokens=1)[0]
+    assert row["token_ids"] == [expected.argmax().item()]
+    assert row["logprob"][0] == pytest.approx(expected.max().item(), abs=1e-5)
